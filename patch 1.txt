@@ -1,0 +1,430 @@
+========== KEYBIND MANAGER ==========
+let hudBrowser = null;
+
+// PLITKOKLAD RP РІР‚вЂќ VEHICLE CONTROLS
+let plitSeatbeltEnabled = false;
+
+function togglePlitSeatbelt() {
+    const player = mp.players.local;
+    if (!player.vehicle) {
+        pushHudNotification('info', 'Р В Р вЂўР СљР вЂўР СњР В¬', 'Р РЋР Р…Р В°РЎвЂЎР В°Р В»Р В° РЎРѓРЎРЏР Т‘РЎРЉРЎвЂљР Вµ Р Р† Р В°Р Р†РЎвЂљР С•Р СР С•Р В±Р С‘Р В»РЎРЉ');
+        return;
+    }
+
+    plitSeatbeltEnabled = !plitSeatbeltEnabled;
+
+    // 32 РІР‚вЂќ Р Р†Р С•Р В·Р СР С•Р В¶Р Р…Р С•РЎРѓРЎвЂљРЎРЉ Р Р†РЎвЂ№Р В»Р ВµРЎвЂљР ВµРЎвЂљРЎРЉ РЎвЂЎР ВµРЎР‚Р ВµР В· Р В»Р С•Р В±Р С•Р Р†Р С•Р Вµ РЎРѓРЎвЂљР ВµР С”Р В»Р С•.
+    player.setConfigFlag(32, !plitSeatbeltEnabled);
+
+    // Р вЂ”Р В°Р С—РЎР‚Р ВµРЎвЂљ Р Р†РЎвЂ№РЎвЂљР В°РЎРѓР С”Р С‘Р Р†Р В°Р Р…Р С‘РЎРЏ Р С‘Р В· Р В°Р Р†РЎвЂљР С•Р СР С•Р В±Р С‘Р В»РЎРЏ.
+    player.setConfigFlag(26, plitSeatbeltEnabled);
+    player.setCanBeDraggedOut(!plitSeatbeltEnabled);
+
+    // Р вЂ”Р В°РЎвЂ°Р С‘РЎвЂљР В° Р С•РЎвЂљ Р Р†РЎвЂ№Р В±РЎР‚Р В°РЎРѓРЎвЂ№Р Р†Р В°Р Р…Р С‘РЎРЏ РЎРѓ Р СР С•РЎвЂљР С•РЎвЂ Р С‘Р С”Р В»Р В°.
+    player.setCanBeKnockedOffVehicle(plitSeatbeltEnabled ? 1 : 0);
+
+    pushHudNotification(
+        'success',
+        'Р В Р вЂўР СљР вЂўР СњР В¬',
+        plitSeatbeltEnabled ? 'Р В Р ВµР СР ВµР Р…РЎРЉ Р С—РЎР‚Р С‘РЎРѓРЎвЂљРЎвЂР С–Р Р…РЎС“РЎвЂљ' : 'Р В Р ВµР СР ВµР Р…РЎРЉ Р С•РЎвЂљРЎРѓРЎвЂљРЎвЂР С–Р Р…РЎС“РЎвЂљ'
+    );
+}
+
+function enterPassengerVehicle() {
+    const player = mp.players.local;
+    const pos = player.position;
+    const vehicle = mp.game.vehicle.getClosestVehicle(pos.x, pos.y, pos.z, 5.0, 0, 70);
+
+    if (!vehicle || vehicle === 0) return;
+
+    // Р СџРЎР‚Р С•Р Р†Р ВµРЎР‚РЎРЏР ВµР С Р С—Р В°РЎРѓРЎРѓР В°Р В¶Р С‘РЎР‚РЎРѓР С”Р С‘Р Вµ Р СР ВµРЎРѓРЎвЂљР В°: 0 РІР‚вЂќ Р С—Р ВµРЎР‚Р ВµР Т‘Р Р…Р ВµР Вµ, Р Т‘Р В°Р В»Р ВµР Вµ Р В·Р В°Р Т‘Р Р…Р С‘Р Вµ.
+    for (let seat = 0; seat <= 7; seat++) {
+        if (mp.game.vehicle.isSeatFree(vehicle, seat)) {
+            mp.game.task.enterVehicle(player.handle, vehicle, 10000, seat, 1.0, 1, 0);
+            return;
+        }
+    }
+
+    if (typeof pushHudNotification === 'function')
+        pushHudNotification('warning', 'Р С’Р вЂ™Р СћР С›Р СљР С›Р вЂР ВР вЂєР В¬', 'Р РЋР Р†Р С•Р В±Р С•Р Т‘Р Р…РЎвЂ№РЎвЂ¦ Р С—Р В°РЎРѓРЎРѓР В°Р В¶Р С‘РЎР‚РЎРѓР С”Р С‘РЎвЂ¦ Р СР ВµРЎРѓРЎвЂљ Р Р…Р ВµРЎвЂљ');
+}
+let hudNotificationsReady = false;
+let pendingHudNotifications = [];
+let menuBrowser = null;
+let invBrowser = null;
+let bankBrowser = null;
+let clothesBrowser = null;
+let spawnBrowser = null;
+let shop24Browser = null;
+let autoshopBrowser = null;
+let pendingAutoshopData = null;
+let deathBrowser = null;
+let pendingDeathData = null;
+let vehicleKeysBrowser = null;
+let gmenuBrowser = null;
+let xmenuBrowser = null;
+
+let authCam = null;
+let camAngle = 0;
+let camInterval = null;
+let chatOpen = false;
+
+// Р В РІР‚СћР В РўвЂР В РЎвЂР В Р вЂ¦Р В Р’В°Р РЋР РЏ Р В РЎвЂ”Р РЋР вЂљР В РЎвЂўР В Р вЂ Р В Р’ВµР РЋР вЂљР В РЎвЂќР В Р’В°: Р В РЎвЂўР РЋРІР‚С™Р В РЎвЂќР РЋР вЂљР РЋРІР‚в„–Р РЋРІР‚С™Р В РЎвЂў Р В Р’В»Р В РЎвЂ Р РЋРІР‚В¦Р В РЎвЂўР РЋРІР‚С™Р РЋР Р‰ Р В РЎвЂќР В Р’В°Р В РЎвЂќР В РЎвЂўР В Р’Вµ-Р РЋРІР‚С™Р В РЎвЂў Р В РЎвЂўР В РЎвЂќР В Р вЂ¦Р В РЎвЂў Р В РЎвЂР В Р’В»Р В РЎвЂ Р РЋРІР‚РЋР В Р’В°Р РЋРІР‚С™
+let adminBrowser = null;
+function isAnyUiOpen() {
+    return Boolean(adminBrowser ||
+        chatOpen ||
+        authBrowser ||
+        spawnBrowser ||
+        menuBrowser ||
+        invBrowser ||
+        bankBrowser ||
+        clothesBrowser ||
+        shop24Browser ||
+        autoshopBrowser ||
+        deathBrowser ||
+        vehicleKeysBrowser ||
+        gmenuBrowser ||
+        xmenuBrowser ||
+        mp.players.local.isTypingInTextChat
+    );
+}
+
+// --- Р В РЎв„ўР В Р’В°Р РЋР С“Р РЋРІР‚С™Р В РЎвЂўР В РЎВР В Р вЂ¦Р РЋРІР‚в„–Р В РІвЂћвЂ“ Р РЋРІР‚РЋР В Р’В°Р РЋРІР‚С™ Р В РЎвЂ Р РЋРЎвЂњР В Р вЂ Р В Р’ВµР В РўвЂР В РЎвЂўР В РЎВР В Р’В»Р В Р’ВµР В Р вЂ¦Р В РЎвЂР РЋР РЏ ---
+
+// --- Р вЂўР вЂќР ВР СњР С’Р Р‡ Р РЋР ВР РЋР СћР вЂўР СљР С’ Р ВР вЂњР В Р С›Р вЂ™Р В«Р Тђ Р С™Р вЂєР С’Р вЂ™Р ВР РЃ ---
+const gameKeybinds = {};
+const gameKeybindHandlers = {};
+const savedKeybinds = mp.storage.data.keybinds || {};
+mp.storage.data.keybinds = savedKeybinds;
+
+function registerKeybind(id, defaultKey, onDown, onUp) {
+
+========== AUTOSHOP SERVER ==========
+const db = require('./db');
+const { changeMoney } = require('./economy');
+const vehicleCatalog = require('./vehicle_catalog.json');
+
+const AUTOSHOP_POS = new mp.Vector3(-56.8, -1096.6, 26.4);
+const SPAWN_POS = new mp.Vector3(-45.5, -1104.2, 26.4);
+
+const CATEGORIES = [
+    { id: 'economy', name: 'Р­РєРѕРЅРѕРј', minPrice: 50000, maxPrice: 150000 },
+    { id: 'sedan', name: 'РЎРµРґР°РЅС‹', minPrice: 150000, maxPrice: 400000 },
+    { id: 'sport', name: 'РЎРїРѕСЂС‚', minPrice: 200000, maxPrice: 600000 },
+    { id: 'super', name: 'РЎСѓРїРµСЂРєР°СЂС‹', minPrice: 600000, maxPrice: 2000000 },
+    { id: 'suv', name: 'Р’РЅРµРґРѕСЂРѕР¶РЅРёРєРё', minPrice: 180000, maxPrice: 800000 },
+    { id: 'classic', name: 'РљР»Р°СЃСЃРёРєР°', minPrice: 100000, maxPrice: 500000 },
+    { id: 'muscle', name: 'РњР°СЃР»РєР°СЂС‹', minPrice: 200000, maxPrice: 700000 },
+    { id: 'offroad', name: 'Р‘РµР·РґРѕСЂРѕР¶СЊРµ', minPrice: 150000, maxPrice: 500000 },
+    { id: 'bike', name: 'РњРѕС‚РѕС†РёРєР»С‹', minPrice: 50000, maxPrice: 300000 },
+    { id: 'utility', name: 'РЎРїРµС†С‚СЂР°РЅСЃРїРѕСЂС‚', minPrice: 30000, maxPrice: 200000 }
+];
+
+function calculatePrice(vehicle) {
+    const accel = vehicle.acceleration || 5;
+    const seats = vehicle.seats || 2;
+
+    let basePrice = 100000;
+
+    if (accel <= 3.5) basePrice = 800000;
+    else if (accel <= 4.5) basePrice = 400000;
+    else if (accel <= 5.5) basePrice = 200000;
+    else if (accel <= 7) basePrice = 100000;
+    else basePrice = 50000;
+
+    if (seats >= 4) basePrice *= 1.2;
+    if (vehicle.name && ['Truffade', 'Pegassi', 'Grotti', 'Overflod', 'Progen', 'Dewbauchee', 'Ocelot'].includes(vehicle.name)) {
+        basePrice *= 1.5;
+    }
+
+    return Math.round(basePrice / 1000) * 1000;
+}
+
+function getCategory(vehicle) {
+    const price = calculatePrice(vehicle);
+    const accel = vehicle.acceleration || 5;
+    const name = vehicle.name || '';
+    const model = vehicle.model || '';
+
+    if (['Truffade', 'Pegassi', 'Grotti', 'Overflod', 'Progen', 'Dewbauchee', 'Ocelot'].includes(name) && accel <= 4.5) {
+        return 'super';
+    }
+    if (['Vapid', 'Bravado', 'Declasse', 'Imponte', 'Albany'].includes(name) && accel >= 5) {
+        return 'muscle';
+    }
+    if (['BF', 'Nagasaki', 'Canis', 'Dundreary', 'Benefactor'].includes(name) && (model.toLowerCase().includes('truck') || model.toLowerCase().includes('pickup'))) {
+        return 'utility';
+    }
+    if (['Bati', 'Akuma', 'Hexer', 'Double', 'Esskey', 'Manchez', 'Sanctus', 'Shotaro', 'Oppressor', 'Lectro', 'Raptor', 'Hakuchou', 'Nemesis', 'PCJ', 'Ruffian', 'Vader', 'Vortex', 'Wolfsbane', 'Zombie', 'Defiler', 'Diabolus', 'Faggio', 'Manchez', 'Ratbike', 'Sanchez', 'Sovereign', 'Thrust', 'Vindicator'].some(m => model.toLowerCase().includes(m.toLowerCase()))) {
+        return 'bike';
+    }
+    if (['Sandking', 'Rebel', 'Trophy', 'Brawler', 'Dune', 'Guardian', 'Insurgent', 'Technical', 'Half', 'Kalahari', 'Mesa', 'Bison', 'Bobcat', 'Contender', 'Everon', 'Freecrawler', 'Hellion', 'Kamacho', 'Outlaw', 'Rancher', 'Rebla', 'Riata', 'Seminole', 'Toros', 'Vstr', 'Yosemite'].some(m => model.toLowerCase().includes(m.toLowerCase()))) {
+        return 'offroad';
+    }
+    if (['ZType', 'Monroe', 'Stinger', 'GT500', 'Stirling', 'Mamba', 'Casco', 'Feltzer', 'Coquette', 'Rapid', 'Swinger', 'Torero', 'Turismo', 'Viseris', 'Z190', 'Jester', 'Coquette', 'Michelli', 'Toreador', 'Stafford', 'Deluxo', 'JB700', 'Cheetah', 'Infernus', 'Turismo'].some(m => model.toLowerCase().includes(m.toLowerCase()))) {
+        return 'classic';
+    }
+    if (['Baller', 'Cavalcade', 'Dubsta', 'Gresley', 'Huntley', 'Landstalker', 'Patriot', 'Radius', 'Rocoto', 'Seminole', 'Serrano', 'XLS', 'Novak', 'Rebla', 'Toros', 'XLS', 'Kamacho'].some(m => model.toLowerCase().includes(m.toLowerCase()))) {
+        return 'suv';
+    }
+    if (price >= 600000) return 'super';
+    if (price >= 200000 && accel <= 5) return 'sport';
+    if (price >= 150000) return 'sedan';
+    return 'economy';
+}
+
+const CATALOG = vehicleCatalog.map((v, index) => {
+    const price = calculatePrice(v);
+    const category = getCategory(v);
+    return {
+        index,
+        key: v.key,
+        model: v.model,
+        name: v.name,
+        img: v.img,
+        desc: v.desc,
+        seats: v.seats,
+        acceleration: v.acceleration,
+        maxSpeed: v.maxSpeed,
+        fuel: v.fuel,
+        price,
+        category
+    };
+}).sort((a, b) => a.price - b.price);
+
+function genPlate(accountId) {
+    const num = Math.floor(100 + Math.random() * 900);
+    return `RP${accountId}${num}`.slice(0, 8);
+}
+
+mp.markers.new(1, new mp.Vector3(AUTOSHOP_POS.x, AUTOSHOP_POS.y, AUTOSHOP_POS.z - 1.0), 1.5, {
+    color: [180, 95, 255, 180],
+    visible: false
+});
+
+mp.labels.new('~p~РђРІС‚РѕСЃР°Р»РѕРЅ Plitkoklad~n~~w~РќР°Р¶РјРёС‚Рµ ~p~E~w~ С‡С‚РѕР±С‹ РѕС‚РєСЂС‹С‚СЊ РєР°С‚Р°Р»РѕРі', new mp.Vector3(AUTOSHOP_POS.x, AUTOSHOP_POS.y, AUTOSHOP_POS.z + 0.5), {
+    los: true,
+    font: 4,
+    drawDistance: 15
+});
+
+mp.events.add('server:autoshop:open', (player) => {
+    if (!player.accountId) return;
+    if (player.dist(AUTOSHOP_POS) > 3.0) return;
+
+    const money = player.getVariable('money') || 0;
+    player.call('client:openAutoshop', [JSON.stringify({
+        money,
+        catalog: CATALOG,
+        categories: CATEGORIES
+    })]);
+});
+
+const purchaseProcessing = new Set();
+
+// РҐСЂР°РЅРёР»РёС‰Рµ Р°РєС‚РёРІРЅС‹С… С‚РµСЃС‚-РґСЂР°Р№РІРѕРІ РґР»СЏ РѕС‡РёСЃС‚РєРё РїСЂРё РІС‹С…РѕРґРµ РёРіСЂРѕРєР°
+const activeTestDrives = new Map(); // accountId -> { vehicle, timeoutId }
+
+mp.events.add('server:autoshop:buy', async (player, vehicleIndex, isOrg, colorIndex) => {
+    if (!player.accountId) return;
+
+    // РћСЂРі-РїРѕРєСѓРїРєР° РѕС‚РєР»СЋС‡РµРЅР° вЂ” Р±РµР·РѕРїР°СЃРЅРѕ РёРіРЅРѕСЂРёСЂСѓРµРј С„Р»Р°Рі
+    if (isOrg === 2) {
+        return player.outputChatBox('!{#F59E0B}[РђРІС‚РѕСЃР°Р»РѕРЅ] РћСЂРіР°РЅРёР·Р°С†РёРѕРЅРЅР°СЏ РїРѕРєСѓРїРєР° РІСЂРµРјРµРЅРЅРѕ РЅРµРґРѕСЃС‚СѓРїРЅР°.');
+    }
+
+    const vehicle = CATALOG[vehicleIndex];
+    if (!vehicle) return;
+
+    const accountId = player.accountId;
+    if (purchaseProcessing.has(accountId)) {
+        return player.outputChatBox('!{#FF0000}[РђРІС‚РѕСЃР°Р»РѕРЅ] РџРѕРґРѕР¶РґРёС‚Рµ, РїСЂРµРґС‹РґСѓС‰Р°СЏ РїРѕРєСѓРїРєР° РѕР±СЂР°Р±Р°С‚С‹РІР°РµС‚СЃСЏ.');
+    }
+
+    // Р’Р°Р»РёРґР°С†РёСЏ РёРЅРґРµРєСЃР° С†РІРµС‚Р°
+    const colors = [
+        '0,0,0', '255,255,255', '255,0,0', '255,115,0', '240,240,0',
+        '0,230,0', '0,205,255', '0,0,230', '190,60,165'
+    ];
+    if (typeof colorIndex !== 'number' || colorIndex < 0 || colorIndex >= colors.length) {
+        colorIndex = 0;
+    }
+
+    purchaseProcessing.add(accountId);
+
+    try {
+        const currentMoney = Number(player.getVariable('money')) || 0;
+
+        if (currentMoney < vehicle.price) {
+            return player.outputChatBox(`!{#FF0000}[РђРІС‚РѕСЃР°Р»РѕРЅ] РќРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ СЃСЂРµРґСЃС‚РІ! РќСѓР¶РЅРѕ $${vehicle.price.toLocaleString('ru-RU')}.`);
+        }
+
+        const moneyChanged = await changeMoney(player, -vehicle.price);
+
+        if (!moneyChanged) {
+            return player.outputChatBox('!{#FF0000}[РђРІС‚РѕСЃР°Р»РѕРЅ] РќРµ СѓРґР°Р»РѕСЃСЊ СЃРїРёСЃР°С‚СЊ РґРµРЅСЊРіРё.');
+        }
+
+        const plate = genPlate(player.accountId);
+        const color = colors[colorIndex];
+
+        const [res] = await db.query(
+            'INSERT INTO vehicles (account_id, model, name, plate, color, pos_x, pos_y, pos_z, heading) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [player.accountId, vehicle.model, `${vehicle.name} ${vehicle.model}`, plate, color, SPAWN_POS.x, SPAWN_POS.y, SPAWN_POS.z, 70.0]
+        );
+
+        const [r, g, b] = color.split(',').map(Number);
+        const veh = mp.vehicles.new(mp.joaat(vehicle.model), SPAWN_POS, {
+            heading: 70.0,
+            numberPlate: plate,
+            locked: false,
+            engine: true
+        });
+
+        // РџСЂРѕРІРµСЂРєР°: РјРѕРґРµР»СЊ РґРѕР»Р¶РЅР° СЃРѕР·РґР°С‚СЊСЃСЏ СѓСЃРїРµС€РЅРѕ (РІР°Р»РёРґРЅР°СЏ РјРѕРґРµР»СЊ РІ RAGE MP)
+        if (!veh || !mp.vehicles.exists(veh)) {
+            // РћС‚РєР°С‚: РІРѕР·РІСЂР°С‰Р°РµРј РґРµРЅСЊРіРё Рё СѓРґР°Р»СЏРµРј Р·Р°РїРёСЃСЊ РёР· Р‘Р”
+            await changeMoney(player, vehicle.price);
+            await db.query('DELETE FROM vehicles WHERE id = ?', [res.insertId]);
+            return player.outputChatBox('!{#FF0000}[РђРІС‚РѕСЃР°Р»РѕРЅ] РћС€РёР±РєР°: РјРѕРґРµР»СЊ С‚СЂР°РЅСЃРїРѕСЂС‚Р° РЅРµРґРѕСЃС‚СѓРїРЅР° РІ РёРіСЂРµ. Р”РµРЅСЊРіРё РІРѕР·РІСЂР°С‰РµРЅС‹.');
+        }
+
+        veh.setColorRGB(r, g, b, r, g, b);
+        veh.ownerId = player.accountId;
+        veh.dbId = res.insertId;
+        veh.vehName = `${vehicle.name} ${vehicle.model}`;
+
+        if (!player.personalVehicles) player.personalVehicles = [];
+        player.personalVehicles.push(veh);
+
+        player.call('client:closeAutoshop');
+        player.putIntoVehicle(veh, 0);
+        player.outputChatBox(`!{#00FF00}[РђРІС‚РѕСЃР°Р»РѕРЅ] РџРѕР·РґСЂР°РІР»СЏРµРј СЃ РїРѕРєСѓРїРєРѕР№ ${vehicle.name} ${vehicle.model} (${plate}) Р·Р° $${vehicle.price.toLocaleString('ru-RU')}! РСЃРїРѕР»СЊР·СѓР№С‚Рµ /park РґР»СЏ СЃРѕС…СЂР°РЅРµРЅРёСЏ РїР°СЂРєРѕРІРєРё.`);
+
+    } catch (error) {
+        console.error('[AutoShop] РћС€РёР±РєР° РїРѕРєСѓРїРєРё:', error);
+        player.outputChatBox('!{#FF0000}[РђРІС‚РѕСЃР°Р»РѕРЅ] РћС€РёР±РєР° РѕР±СЂР°Р±РѕС‚РєРё РїРѕРєСѓРїРєРё. РћР±СЂР°С‚РёС‚РµСЃСЊ Рє Р°РґРјРёРЅРёСЃС‚СЂР°С†РёРё.');
+    } finally {
+        purchaseProcessing.delete(accountId);
+    }
+});
+
+mp.events.add('server:autoshop:testDrive', async (player, vehicleIndex) => {
+    if (!player.accountId) return;
+    const vehicle = CATALOG[vehicleIndex];
+    if (!vehicle) return;
+
+    const veh = mp.vehicles.new(mp.joaat(vehicle.model), new mp.Vector3(-45.5, -1104.2, 26.4), {
+        heading: 70.0,
+        numberPlate: 'TEST',
+        locked: false,
+        engine: true
+    });
+
+========== AUTOSHOP CLIENT EVENTS ==========
+
+  client_packages\cef\autoshop\js\main.js:66:        // Listen for RAGE:MP events
+  client_packages\cef\autoshop\js\main.js:67:        if (typeof mp !== 'undefined' && mp.events) {
+> client_packages\cef\autoshop\js\main.js:68:            mp.events.add('client:openAutoshop', onOpenAutoshop);
+> client_packages\cef\autoshop\js\main.js:69:            mp.events.add('cef:autoshop:close', onCloseAutoshop);
+  client_packages\cef\autoshop\js\main.js:70:        }
+  client_packages\cef\autoshop\js\main.js:71:    }
+  client_packages\cef\autoshop\js\main.js:72:
+  client_packages\cef\autoshop\js\main.js:116:        hideApp();
+  client_packages\cef\autoshop\js\main.js:117:        if (typeof mp !== 'undefined' && mp.trigger) {
+> client_packages\cef\autoshop\js\main.js:118:            mp.trigger('cef:autoshop:closed');
+  client_packages\cef\autoshop\js\main.js:119:        }
+  client_packages\cef\autoshop\js\main.js:120:    }
+  client_packages\cef\autoshop\js\main.js:121:
+  client_packages\cef\autoshop\js\main.js:491:
+  client_packages\cef\autoshop\js\main.js:492:        // Отправляем: vehicleIndex, isOrg (1=обычная, 2=орг), colorIn
+dex
+> client_packages\cef\autoshop\js\main.js:493:        notifyServer('cef:autoshop:buy', selectedVehicleIndex, isOrg ?
+ 2 : 1, selectedColorIndex);
+  client_packages\cef\autoshop\js\main.js:494:        closeAutoshop();
+  client_packages\cef\autoshop\js\main.js:495:    }
+  client_packages\cef\autoshop\js\main.js:496:
+  client_packages\cef\autoshop\js\main.js:497:    function startTestDrive() {
+  client_packages\cef\autoshop\js\main.js:498:        if (selectedVehicleIndex < 0) return;
+> client_packages\cef\autoshop\js\main.js:499:        notifyServer('cef:autoshop:testDrive', selectedVehicleIndex);
+  client_packages\cef\autoshop\js\main.js:500:        closeAutoshop();
+  client_packages\cef\autoshop\js\main.js:501:    }
+  client_packages\cef\autoshop\js\main.js:502:
+  client_packages\index.js:726:    );
+  client_packages\index.js:727:});
+> client_packages\index.js:728:mp.events.add('client:openAutoshop', (jsonStr) => {
+  client_packages\index.js:729:    if (isAnyUiOpen()) return;
+  client_packages\index.js:730:    pendingAutoshopData = jsonStr;
+  client_packages\index.js:731:    autoshopBrowser = mp.browsers.new('package://cef/autoshop/index.html');
+  client_packages\index.js:738:}
+  client_packages\index.js:739:
+> client_packages\index.js:740:mp.events.add('cef:autoshop:closed', closeAutoshop);
+> client_packages\index.js:741:mp.events.add('cef:autoshop:buy', (vehicleIndex, isOrg, colorIndex) => mp.events.call
+Remote('server:autoshop:buy', vehicleIndex, isOrg ? 2 : 1, colorIndex));
+> client_packages\index.js:742:mp.events.add('cef:autoshop:testDrive', (vehicleIndex) => mp.events.callRemote('serve
+r:autoshop:testDrive', vehicleIndex));
+  client_packages\index.js:743:
+  client_packages\index.js:744:// --- Craft Menu ---
+  client_packages\index.js:745:
+
+========== SUPPORT REFERENCES ==========
+packages\rp_core\menu.js:185:             FROM support_tickets
+packages\rp_core\menu.js:195:                'SELECT COUNT(*) as cnt FROM support_messages WHERE ticket_id = ?',
+packages\rp_core\support.js:9:        CREATE TABLE IF NOT EXISTS support_tickets (
+packages\rp_core\support.js:23:            INDEX idx_support_tickets_account (account_id),
+packages\rp_core\support.js:24:            INDEX idx_support_tickets_status (status),
+packages\rp_core\support.js:25:            INDEX idx_support_tickets_assigned (assigned_admin_id)
+packages\rp_core\support.js:30:        CREATE TABLE IF NOT EXISTS support_messages (
+packages\rp_core\support.js:38:            FOREIGN KEY (ticket_id) REFERENCES support_tickets(id) ON DELETE CASCADE,
+packages\rp_core\support.js:39:            INDEX idx_support_messages_ticket (ticket_id)
+packages\rp_core\support.js:90:            'SELECT COUNT(*) as cnt FROM support_tickets WHERE account_id = ? AND sta
+tus IN (?, ?)',
+packages\rp_core\support.js:99:            'INSERT INTO support_tickets (account_id, player_name, category, priority
+, subject, status) VALUES (?, ?, ?, ?, ?, ?)',
+packages\rp_core\support.js:106:            'INSERT INTO support_messages (ticket_id, author_type, author_id, author
+_name, message) VALUES (?, ?, ?, ?, ?)',
+packages\rp_core\support.js:134:             FROM support_tickets
+packages\rp_core\support.js:146:                'SELECT COUNT(*) as cnt FROM support_messages WHERE ticket_id = ?',
+packages\rp_core\support.js:169:            'SELECT * FROM support_tickets WHERE id = ? AND account_id = ? LIMIT 1',
+packages\rp_core\support.js:179:             FROM support_messages
+packages\rp_core\support.js:207:            'SELECT * FROM support_tickets WHERE id = ? AND account_id = ? LIMIT 1',
+packages\rp_core\support.js:222:            'INSERT INTO support_messages (ticket_id, author_type, author_id, author
+_name, message) VALUES (?, ?, ?, ?, ?)',
+packages\rp_core\support.js:227:            'UPDATE support_tickets SET status = ?, updated_at = NOW() WHERE id = ?'
+,
+packages\rp_core\support.js:244:             FROM support_messages
+packages\rp_core\support.js:266:            'SELECT * FROM support_tickets WHERE id = ? AND account_id = ? LIMIT 1',
+packages\rp_core\support.js:281:            'UPDATE support_tickets SET status = ?, closed_at = NULL, closed_by_admi
+n_id = NULL, updated_at = NOW() WHERE id = ?',
+packages\rp_core\support.js:289:             FROM support_messages
+packages\rp_core\support.js:314:                (SELECT COUNT(*) FROM support_messages WHERE ticket_id = t.id) as me
+ssage_count
+packages\rp_core\support.js:315:             FROM support_tickets t
+packages\rp_core\support.js:344:        const [ticketRows] = await db.query('SELECT * FROM support_tickets WHERE id
+= ? LIMIT 1', [id]);
+packages\rp_core\support.js:353:            'INSERT INTO support_messages (ticket_id, author_type, author_id, author
+_name, message) VALUES (?, ?, ?, ?, ?)',
+packages\rp_core\support.js:359:            'UPDATE support_tickets SET status = ?, assigned_admin_id = ?, assigned_
+admin_name = ?, updated_at = NOW() WHERE id = ?',
+packages\rp_core\support.js:374:                (SELECT COUNT(*) FROM support_messages WHERE ticket_id = t.id) as me
+ssage_count
+packages\rp_core\support.js:375:             FROM support_tickets t
+packages\rp_core\support.js:399:        const [ticketRows] = await db.query('SELECT * FROM support_tickets WHERE id
+= ? LIMIT 1', [id]);
+packages\rp_core\support.js:406:            'UPDATE support_tickets SET assigned_admin_id = ?, assigned_admin_name =
+ ?, status = ?, updated_at = NOW() WHERE id = ?',
+packages\rp_core\support.js:417:            `SELECT t.*, (SELECT COUNT(*) FROM support_messages WHERE ticket_id = t.
+id) as message_count
+packages\rp_core\support.js:418:             FROM support_tickets t
+packages\rp_core\support.js:439:        await db.query('UPDATE support_tickets SET priority = ?, updated_at = NOW()
+WHERE id = ?', [priority, id]);
+packages\rp_core\support.js:443:            `SELECT t.*, (SELECT COUNT(*) FROM support_messages WHERE ticket_id = t.
+id) as message_count
+packages\rp_core\support.js:444:             FROM support_tickets t
+packages\rp_core\support.js:464:        const [ticketRows] = await db.query('SELECT * FROM support_tickets WHERE id
+= ? LIMIT 1', [id]);
+packages\rp_core\support.js:470:            'UPDATE support_tickets SET status = ?, closed_at = NOW(), closed_by_adm
+in_id = ?, updated_at = NOW() WHERE id = ?',
+packages\rp_core\support.js:480:            `SELECT t.*, (SELECT COUNT(*) FROM support_messages WHERE ticket_id = t.
+id) as message_count
