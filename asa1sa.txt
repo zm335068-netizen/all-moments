@@ -1,0 +1,427 @@
+========== ENGINE SERVER ==========
+
+  packages\rp_core\admin.js:1347:        let veh = null;
+  packages\rp_core\admin.js:1348:        try {
+  packages\rp_core\admin.js:1349:            veh = mp.vehicles.new(mp.joaat(m), new mp.Vector3(pos.x+3,pos.y,pos.z),
+ {
+> packages\rp_core\admin.js:1350:                heading:target.heading||0, numberPlate:plate, locked:true, engine:f
+alse
+  packages\rp_core\admin.js:1351:            });
+  packages\rp_core\admin.js:1352:        } catch(e) {}
+  packages\rp_core\admin.js:1353:        if (!veh) {
+  packages\rp_core\admin.js:1354:            await panelStage2Db.query('DELETE FROM vehicles WHERE id = ?', [res.ins
+ertId]);
+  packages\rp_core\admin.js:1355:            return admin.outputChatBox('!{#ef4444}Модель не создалась в игре, запис
+ь отменена.');
+  packages\rp_core\admin_extra.js:705:    let veh = null;
+  packages\rp_core\admin_extra.js:706:    try {
+  packages\rp_core\admin_extra.js:707:        veh = mp.vehicles.new(mp.joaat(m), new mp.Vector3(pos.x+3, pos.y, pos.
+z), {
+> packages\rp_core\admin_extra.js:708:            heading: target.heading || 0, numberPlate: plate, locked: true, en
+gine: false
+  packages\rp_core\admin_extra.js:709:        });
+  packages\rp_core\admin_extra.js:710:    } catch(e) {}
+  packages\rp_core\admin_extra.js:711:
+  packages\rp_core\admin_extra.js:712:    if (!veh) {
+  packages\rp_core\admin_extra.js:713:        await db.query('DELETE FROM vehicles WHERE id = ?', [res.insertId]);
+  packages\rp_core\autoshop.js:176:            heading: 70.0,
+  packages\rp_core\autoshop.js:177:            numberPlate: plate,
+  packages\rp_core\autoshop.js:178:            locked: false,
+> packages\rp_core\autoshop.js:179:            engine: true
+  packages\rp_core\autoshop.js:180:        });
+  packages\rp_core\autoshop.js:181:
+  packages\rp_core\autoshop.js:182:        // Проверка: модель должна создаться успешно (валидная модель в RAGE MP)
+  packages\rp_core\autoshop.js:183:        if (!veh || !mp.vehicles.exists(veh)) {
+  packages\rp_core\autoshop.js:184:            // Откат: возвращаем деньги и удаляем запись из БД
+  packages\rp_core\autoshop.js:216:        heading: 70.0,
+  packages\rp_core\autoshop.js:217:        numberPlate: 'TEST',
+  packages\rp_core\autoshop.js:218:        locked: false,
+> packages\rp_core\autoshop.js:219:        engine: true
+  packages\rp_core\autoshop.js:220:    });
+  packages\rp_core\autoshop.js:221:
+  packages\rp_core\autoshop.js:222:    // Проверка: модель должна создаться успешно
+  packages\rp_core\autoshop.js:223:    if (!veh || !mp.vehicles.exists(veh)) {
+  packages\rp_core\autoshop.js:224:        if (mp.vehicles.exists(veh)) veh.destroy();
+  packages\rp_core\factions.js:226:        {
+  packages\rp_core\factions.js:227:            heading: player.heading,
+  packages\rp_core\factions.js:228:            numberPlate: ('F' + factionId + player.id).slice(0, 8),
+> packages\rp_core\factions.js:229:            engine: false,
+  packages\rp_core\factions.js:230:            dimension: player.dimension
+  packages\rp_core\factions.js:231:        }
+  packages\rp_core\factions.js:232:    );
+  packages\rp_core\factions.js:233:
+  packages\rp_core\factions.js:234:    veh.setColorRGB(...f.vehColor, ...f.vehColor);
+  packages\rp_core\jobs.js:67:    const veh = mp.vehicles.new(mp.joaat('rumpo'), VEH_SPAWN_POS, {
+  packages\rp_core\jobs.js:68:        heading: 240,
+  packages\rp_core\jobs.js:69:        numberPlate: 'DELIVERY',
+> packages\rp_core\jobs.js:70:        engine: true
+  packages\rp_core\jobs.js:71:    });
+  packages\rp_core\jobs.js:72:    veh.setColorRGB(16, 185, 129, 255, 255, 255);
+  packages\rp_core\jobs.js:73:    player.jobVeh = veh;
+  packages\rp_core\jobs.js:74:    player.putIntoVehicle(veh, 0);
+  packages\rp_core\jobs.js:75:
+  packages\rp_core\menu_settings.js:2:
+  packages\rp_core\menu_settings.js:3:const DEFAULTS = {
+  packages\rp_core\menu_settings.js:4:    speedometerStyle: 1,
+> packages\rp_core\menu_settings.js:5:    autoEngine: false,
+  packages\rp_core\menu_settings.js:6:    autoDoors: false,
+  packages\rp_core\menu_settings.js:7:    gameHints: true
+  packages\rp_core\menu_settings.js:8:};
+  packages\rp_core\menu_settings.js:9:
+  packages\rp_core\menu_settings.js:10:let tablePromise = null;
+  packages\rp_core\vehicles.js:66:    return false;
+  packages\rp_core\vehicles.js:67:}
+  packages\rp_core\vehicles.js:68:
+> packages\rp_core\vehicles.js:69:mp.events.add('server:toggleEngine', player => {
+  packages\rp_core\vehicles.js:70:    const veh = player.vehicle;
+  packages\rp_core\vehicles.js:71:    if (!veh) {
+  packages\rp_core\vehicles.js:72:        console.log('[Engine] No vehicle');
+  packages\rp_core\vehicles.js:73:        return;
+  packages\rp_core\vehicles.js:74:    }
+  packages\rp_core\vehicles.js:150:            heading: row.heading || 0,
+  packages\rp_core\vehicles.js:151:            numberPlate: row.plate,
+  packages\rp_core\vehicles.js:152:            locked: true,
+> packages\rp_core\vehicles.js:153:            engine: false
+  packages\rp_core\vehicles.js:154:        });
+  packages\rp_core\vehicles.js:155:        veh.setColorRGB(r || 0, g || 0, b || 0, r || 0, g || 0, b || 0);
+  packages\rp_core\vehicles.js:156:        veh.ownerId = player.accountId;
+  packages\rp_core\vehicles.js:157:        veh.dbId = row.id;
+  packages\rp_core\vehicles.js:158:        veh.vehName = row.name;
+  packages\rp_core\vehicles.js:190:        heading: 70.0,
+  packages\rp_core\vehicles.js:191:        numberPlate: plate,
+  packages\rp_core\vehicles.js:192:        locked: false,
+> packages\rp_core\vehicles.js:193:        engine: true
+  packages\rp_core\vehicles.js:194:    });
+  packages\rp_core\vehicles.js:195:    veh.setColorRGB(r, g, b, r, g, b);
+  packages\rp_core\vehicles.js:196:    veh.ownerId = player.accountId;
+  packages\rp_core\vehicles.js:197:    veh.dbId = res.insertId;
+  packages\rp_core\vehicles.js:198:    veh.vehName = car.name;
+
+========== AUTOSHOP SERVER ==========
+const db = require('./db');
+const { changeMoney } = require('./economy');
+const vehicleCatalog = require('./vehicle_catalog.json');
+
+const AUTOSHOP_POS = new mp.Vector3(-56.8, -1096.6, 26.4);
+const SPAWN_POS = new mp.Vector3(-45.5, -1104.2, 26.4);
+
+const CATEGORIES = [
+    { id: 'economy', name: 'Р­РєРѕРЅРѕРј', minPrice: 50000, maxPrice: 150000 },
+    { id: 'sedan', name: 'РЎРµРґР°РЅС‹', minPrice: 150000, maxPrice: 400000 },
+    { id: 'sport', name: 'РЎРїРѕСЂС‚', minPrice: 200000, maxPrice: 600000 },
+    { id: 'super', name: 'РЎСѓРїРµСЂРєР°СЂС‹', minPrice: 600000, maxPrice: 2000000 },
+    { id: 'suv', name: 'Р’РЅРµРґРѕСЂРѕР¶РЅРёРєРё', minPrice: 180000, maxPrice: 800000 },
+    { id: 'classic', name: 'РљР»Р°СЃСЃРёРєР°', minPrice: 100000, maxPrice: 500000 },
+    { id: 'muscle', name: 'РњР°СЃР»РєР°СЂС‹', minPrice: 200000, maxPrice: 700000 },
+    { id: 'offroad', name: 'Р‘РµР·РґРѕСЂРѕР¶СЊРµ', minPrice: 150000, maxPrice: 500000 },
+    { id: 'bike', name: 'РњРѕС‚РѕС†РёРєР»С‹', minPrice: 50000, maxPrice: 300000 },
+    { id: 'utility', name: 'РЎРїРµС†С‚СЂР°РЅСЃРїРѕСЂС‚', minPrice: 30000, maxPrice: 200000 }
+];
+
+function calculatePrice(vehicle) {
+    const accel = vehicle.acceleration || 5;
+    const seats = vehicle.seats || 2;
+
+    let basePrice = 100000;
+
+    if (accel <= 3.5) basePrice = 800000;
+    else if (accel <= 4.5) basePrice = 400000;
+    else if (accel <= 5.5) basePrice = 200000;
+    else if (accel <= 7) basePrice = 100000;
+    else basePrice = 50000;
+
+    if (seats >= 4) basePrice *= 1.2;
+    if (vehicle.name && ['Truffade', 'Pegassi', 'Grotti', 'Overflod', 'Progen', 'Dewbauchee', 'Ocelot'].includes(vehicle.name)) {
+        basePrice *= 1.5;
+    }
+
+    return Math.round(basePrice / 1000) * 1000;
+}
+
+function getCategory(vehicle) {
+    const price = calculatePrice(vehicle);
+    const accel = vehicle.acceleration || 5;
+    const name = vehicle.name || '';
+    const model = vehicle.model || '';
+
+    if (['Truffade', 'Pegassi', 'Grotti', 'Overflod', 'Progen', 'Dewbauchee', 'Ocelot'].includes(name) && accel <= 4.5) {
+        return 'super';
+    }
+    if (['Vapid', 'Bravado', 'Declasse', 'Imponte', 'Albany'].includes(name) && accel >= 5) {
+        return 'muscle';
+    }
+    if (['BF', 'Nagasaki', 'Canis', 'Dundreary', 'Benefactor'].includes(name) && (model.toLowerCase().includes('truck') || model.toLowerCase().includes('pickup'))) {
+        return 'utility';
+    }
+    if (['Bati', 'Akuma', 'Hexer', 'Double', 'Esskey', 'Manchez', 'Sanctus', 'Shotaro', 'Oppressor', 'Lectro', 'Raptor', 'Hakuchou', 'Nemesis', 'PCJ', 'Ruffian', 'Vader', 'Vortex', 'Wolfsbane', 'Zombie', 'Defiler', 'Diabolus', 'Faggio', 'Manchez', 'Ratbike', 'Sanchez', 'Sovereign', 'Thrust', 'Vindicator'].some(m => model.toLowerCase().includes(m.toLowerCase()))) {
+        return 'bike';
+    }
+    if (['Sandking', 'Rebel', 'Trophy', 'Brawler', 'Dune', 'Guardian', 'Insurgent', 'Technical', 'Half', 'Kalahari', 'Mesa', 'Bison', 'Bobcat', 'Contender', 'Everon', 'Freecrawler', 'Hellion', 'Kamacho', 'Outlaw', 'Rancher', 'Rebla', 'Riata', 'Seminole', 'Toros', 'Vstr', 'Yosemite'].some(m => model.toLowerCase().includes(m.toLowerCase()))) {
+        return 'offroad';
+    }
+    if (['ZType', 'Monroe', 'Stinger', 'GT500', 'Stirling', 'Mamba', 'Casco', 'Feltzer', 'Coquette', 'Rapid', 'Swinger', 'Torero', 'Turismo', 'Viseris', 'Z190', 'Jester', 'Coquette', 'Michelli', 'Toreador', 'Stafford', 'Deluxo', 'JB700', 'Cheetah', 'Infernus', 'Turismo'].some(m => model.toLowerCase().includes(m.toLowerCase()))) {
+        return 'classic';
+    }
+    if (['Baller', 'Cavalcade', 'Dubsta', 'Gresley', 'Huntley', 'Landstalker', 'Patriot', 'Radius', 'Rocoto', 'Seminole', 'Serrano', 'XLS', 'Novak', 'Rebla', 'Toros', 'XLS', 'Kamacho'].some(m => model.toLowerCase().includes(m.toLowerCase()))) {
+        return 'suv';
+    }
+    if (price >= 600000) return 'super';
+    if (price >= 200000 && accel <= 5) return 'sport';
+    if (price >= 150000) return 'sedan';
+    return 'economy';
+}
+
+const CATALOG = vehicleCatalog.map((v, index) => {
+    const price = calculatePrice(v);
+    const category = getCategory(v);
+    return {
+        index,
+        key: v.key,
+        model: v.model,
+        name: v.name,
+        img: v.img,
+        desc: v.desc,
+        seats: v.seats,
+        acceleration: v.acceleration,
+        maxSpeed: v.maxSpeed,
+        fuel: v.fuel,
+        price,
+        category
+    };
+}).sort((a, b) => a.price - b.price);
+
+function genPlate(accountId) {
+    const num = Math.floor(100 + Math.random() * 900);
+    return `RP${accountId}${num}`.slice(0, 8);
+}
+
+mp.markers.new(1, new mp.Vector3(AUTOSHOP_POS.x, AUTOSHOP_POS.y, AUTOSHOP_POS.z - 1.0), 1.5, {
+    color: [180, 95, 255, 180],
+    visible: false
+});
+
+mp.labels.new('~p~РђРІС‚РѕСЃР°Р»РѕРЅ Plitkoklad~n~~w~РќР°Р¶РјРёС‚Рµ ~p~E~w~ С‡С‚РѕР±С‹ РѕС‚РєСЂС‹С‚СЊ РєР°С‚Р°Р»РѕРі', new mp.Vector3(AUTOSHOP_POS.x, AUTOSHOP_POS.y, AUTOSHOP_POS.z + 0.5), {
+    los: true,
+    font: 4,
+    drawDistance: 15
+});
+
+mp.events.add('server:autoshop:open', (player) => {
+    if (!player.accountId) return;
+    if (player.dist(AUTOSHOP_POS) > 3.0) return;
+
+    const money = player.getVariable('money') || 0;
+    player.call('client:openAutoshop', [JSON.stringify({
+        money,
+        catalog: CATALOG,
+        categories: CATEGORIES
+    })]);
+});
+
+const purchaseProcessing = new Set();
+
+// РҐСЂР°РЅРёР»РёС‰Рµ Р°РєС‚РёРІРЅС‹С… С‚РµСЃС‚-РґСЂР°Р№РІРѕРІ РґР»СЏ РѕС‡РёСЃС‚РєРё РїСЂРё РІС‹С…РѕРґРµ РёРіСЂРѕРєР°
+const activeTestDrives = new Map(); // accountId -> { vehicle, timeoutId }
+
+mp.events.add('server:autoshop:buy', async (player, vehicleIndex, isOrg, colorIndex) => {
+    if (!player.accountId) return;
+
+    // РћСЂРі-РїРѕРєСѓРїРєР° РѕС‚РєР»СЋС‡РµРЅР° вЂ” Р±РµР·РѕРїР°СЃРЅРѕ РёРіРЅРѕСЂРёСЂСѓРµРј С„Р»Р°Рі
+    if (isOrg === 2) {
+        return player.outputChatBox('!{#F59E0B}[РђРІС‚РѕСЃР°Р»РѕРЅ] РћСЂРіР°РЅРёР·Р°С†РёРѕРЅРЅР°СЏ РїРѕРєСѓРїРєР° РІСЂРµРјРµРЅРЅРѕ РЅРµРґРѕСЃС‚СѓРїРЅР°.');
+    }
+
+    const vehicle = CATALOG[vehicleIndex];
+    if (!vehicle) return;
+
+    const accountId = player.accountId;
+    if (purchaseProcessing.has(accountId)) {
+        return player.outputChatBox('!{#FF0000}[РђРІС‚РѕСЃР°Р»РѕРЅ] РџРѕРґРѕР¶РґРёС‚Рµ, РїСЂРµРґС‹РґСѓС‰Р°СЏ РїРѕРєСѓРїРєР° РѕР±СЂР°Р±Р°С‚С‹РІР°РµС‚СЃСЏ.');
+    }
+
+    // Р’Р°Р»РёРґР°С†РёСЏ РёРЅРґРµРєСЃР° С†РІРµС‚Р°
+    const colors = [
+        '0,0,0', '255,255,255', '255,0,0', '255,115,0', '240,240,0',
+        '0,230,0', '0,205,255', '0,0,230', '190,60,165'
+    ];
+    if (typeof colorIndex !== 'number' || colorIndex < 0 || colorIndex >= colors.length) {
+        colorIndex = 0;
+    }
+
+    purchaseProcessing.add(accountId);
+
+    try {
+        const currentMoney = Number(player.getVariable('money')) || 0;
+
+        if (currentMoney < vehicle.price) {
+            return player.outputChatBox(`!{#FF0000}[РђРІС‚РѕСЃР°Р»РѕРЅ] РќРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ СЃСЂРµРґСЃС‚РІ! РќСѓР¶РЅРѕ $${vehicle.price.toLocaleString('ru-RU')}.`);
+        }
+
+        const moneyChanged = await changeMoney(player, -vehicle.price);
+
+        if (!moneyChanged) {
+            return player.outputChatBox('!{#FF0000}[РђРІС‚РѕСЃР°Р»РѕРЅ] РќРµ СѓРґР°Р»РѕСЃСЊ СЃРїРёСЃР°С‚СЊ РґРµРЅСЊРіРё.');
+        }
+
+        const plate = genPlate(player.accountId);
+        const color = colors[colorIndex];
+
+        const [res] = await db.query(
+            'INSERT INTO vehicles (account_id, model, name, plate, color, pos_x, pos_y, pos_z, heading) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [player.accountId, vehicle.model, `${vehicle.name} ${vehicle.model}`, plate, color, SPAWN_POS.x, SPAWN_POS.y, SPAWN_POS.z, 70.0]
+        );
+
+        const [r, g, b] = color.split(',').map(Number);
+        const veh = mp.vehicles.new(mp.joaat(vehicle.model), SPAWN_POS, {
+            heading: 70.0,
+            numberPlate: plate,
+            locked: false,
+            engine: true
+        });
+
+        // РџСЂРѕРІРµСЂРєР°: РјРѕРґРµР»СЊ РґРѕР»Р¶РЅР° СЃРѕР·РґР°С‚СЊСЃСЏ СѓСЃРїРµС€РЅРѕ (РІР°Р»РёРґРЅР°СЏ РјРѕРґРµР»СЊ РІ RAGE MP)
+        if (!veh || !mp.vehicles.exists(veh)) {
+            // РћС‚РєР°С‚: РІРѕР·РІСЂР°С‰Р°РµРј РґРµРЅСЊРіРё Рё СѓРґР°Р»СЏРµРј Р·Р°РїРёСЃСЊ РёР· Р‘Р”
+            await changeMoney(player, vehicle.price);
+            await db.query('DELETE FROM vehicles WHERE id = ?', [res.insertId]);
+            return player.outputChatBox('!{#FF0000}[РђРІС‚РѕСЃР°Р»РѕРЅ] РћС€РёР±РєР°: РјРѕРґРµР»СЊ С‚СЂР°РЅСЃРїРѕСЂС‚Р° РЅРµРґРѕСЃС‚СѓРїРЅР° РІ РёРіСЂРµ. Р”РµРЅСЊРіРё РІРѕР·РІСЂР°С‰РµРЅС‹.');
+        }
+
+        veh.setColorRGB(r, g, b, r, g, b);
+        veh.ownerId = player.accountId;
+        veh.dbId = res.insertId;
+        veh.vehName = `${vehicle.name} ${vehicle.model}`;
+
+        if (!player.personalVehicles) player.personalVehicles = [];
+        player.personalVehicles.push(veh);
+
+        player.call('client:closeAutoshop');
+        player.putIntoVehicle(veh, 0);
+        player.outputChatBox(`!{#00FF00}[РђРІС‚РѕСЃР°Р»РѕРЅ] РџРѕР·РґСЂР°РІР»СЏРµРј СЃ РїРѕРєСѓРїРєРѕР№ ${vehicle.name} ${vehicle.model} (${plate}) Р·Р° $${vehicle.price.toLocaleString('ru-RU')}! РСЃРїРѕР»СЊР·СѓР№С‚Рµ /park РґР»СЏ СЃРѕС…СЂР°РЅРµРЅРёСЏ РїР°СЂРєРѕРІРєРё.`);
+
+    } catch (error) {
+        console.error('[AutoShop] РћС€РёР±РєР° РїРѕРєСѓРїРєРё:', error);
+        player.outputChatBox('!{#FF0000}[РђРІС‚РѕСЃР°Р»РѕРЅ] РћС€РёР±РєР° РѕР±СЂР°Р±РѕС‚РєРё РїРѕРєСѓРїРєРё. РћР±СЂР°С‚РёС‚РµСЃСЊ Рє Р°РґРјРёРЅРёСЃС‚СЂР°С†РёРё.');
+    } finally {
+        purchaseProcessing.delete(accountId);
+    }
+});
+
+mp.events.add('server:autoshop:testDrive', async (player, vehicleIndex) => {
+    if (!player.accountId) return;
+    const vehicle = CATALOG[vehicleIndex];
+    if (!vehicle) return;
+
+    const veh = mp.vehicles.new(mp.joaat(vehicle.model), new mp.Vector3(-45.5, -1104.2, 26.4), {
+        heading: 70.0,
+        numberPlate: 'TEST',
+        locked: false,
+        engine: true
+    });
+
+    // РџСЂРѕРІРµСЂРєР°: РјРѕРґРµР»СЊ РґРѕР»Р¶РЅР° СЃРѕР·РґР°С‚СЊСЃСЏ СѓСЃРїРµС€РЅРѕ
+    if (!veh || !mp.vehicles.exists(veh)) {
+        if (mp.vehicles.exists(veh)) veh.destroy();
+        return player.outputChatBox('!{#FF0000}[РђРІС‚РѕСЃР°Р»РѕРЅ] РћС€РёР±РєР°: РјРѕРґРµР»СЊ С‚СЂР°РЅСЃРїРѕСЂС‚Р° РЅРµРґРѕСЃС‚СѓРїРЅР° РІ РёРіСЂРµ.');
+    }
+
+    veh.setColorRGB(180, 95, 255, 180, 95, 255);
+
+    player.putIntoVehicle(veh, 0);
+    player.outputChatBox(`!{#00FF00}[РђРІС‚РѕСЃР°Р»РѕРЅ] РўРµСЃС‚-РґСЂР°Р№РІ ${vehicle.name} ${vehicle.model} РЅР°С‡Р°Р»СЃСЏ. Р’РµСЂРЅРёС‚РµСЃСЊ РІ Р°РІС‚РѕСЃР°Р»РѕРЅ РґР»СЏ Р·Р°РІРµСЂС€РµРЅРёСЏ.`);
+
+    const accountId = player.accountId;
+    const timeoutId = setTimeout(() => {
+        // РџСЂРѕРІРµСЂСЏРµРј, С‡С‚Рѕ РёРіСЂРѕРє РІСЃС‘ РµС‰С‘ РѕРЅР»Р°Р№РЅ Рё РІР°Р»РёРґРµРЅ
+        if (!mp.players.exists(player)) {
+            // РРіСЂРѕРє СѓР¶Рµ РѕС‚РєР»СЋС‡РёР»СЃСЏ вЂ” РїСЂРѕСЃС‚Рѕ СѓРґР°Р»СЏРµРј С‚СЂР°РЅСЃРїРѕСЂС‚
+            if (mp.vehicles.exists(veh)) veh.destroy();
+            activeTestDrives.delete(accountId);
+            return;
+        }
+        if (mp.vehicles.exists(veh)) {
+            player.removeFromVehicle();
+            veh.destroy();
+            player.position = AUTOSHOP_POS;
+            player.outputChatBox('!{#FF0000}[РђРІС‚РѕСЃР°Р»РѕРЅ] РўРµСЃС‚-РґСЂР°Р№РІ Р·Р°РІРµСЂС€С‘РЅ.');
+        }
+        activeTestDrives.delete(accountId);
+    }, 60000);
+
+    // Р РµРіРёСЃС‚СЂРёСЂСѓРµРј С‚РµСЃС‚-РґСЂР°Р№РІ РґР»СЏ РІРѕР·РјРѕР¶РЅРѕР№ РѕС‡РёСЃС‚РєРё РїСЂРё РІС‹С…РѕРґРµ РёРіСЂРѕРєР°
+    activeTestDrives.set(accountId, { vehicle: veh, timeoutId });
+});
+
+// РћС‡РёСЃС‚РєР° С‚РµСЃС‚-РґСЂР°Р№РІР° РїСЂРё РІС‹С…РѕРґРµ РёРіСЂРѕРєР°
+mp.events.add('playerQuit', (player, exitType, reason) => {
+    if (!player.accountId) return;
+    const testDrive = activeTestDrives.get(player.accountId);
+    if (testDrive) {
+        clearTimeout(testDrive.timeoutId);
+
+========== MENU SUPPORT ==========
+        { title: 'Р“РѕР»РѕСЃРѕРІРѕР№ С‡Р°С‚', content: 'РќР°Р¶РјРёС‚Рµ N РґР»СЏ Push-to-Talk\nРќР°СЃС‚СЂРѕР№С‚Рµ РіСЂРѕРјРєРѕСЃС‚СЊ РІ M в†’ РќР°СЃС‚СЂРѕР№РєРё в†’ РЈРїСЂР°РІР»РµРЅРёРµ в†’ Р“РѕР»РѕСЃРѕРІРѕР№ С‡Р°С‚' }
+    ];
+
+    // FAQ (placeholder)
+    const faq = [
+        { question: 'РљР°Рє СЃРјРµРЅРёС‚СЊ РїР°СЂРѕР»СЊ?', answer: 'Р’ РјРµРЅСЋ (M) в†’ РђРєРєР°СѓРЅС‚ в†’ РЎРјРµРЅР° РїР°СЂРѕР»СЏ. РР»Рё РЅР° С„РѕСЂСѓРјРµ РІ РїСЂРѕС„РёР»Рµ.' },
+        { question: 'РџРѕС‚РµСЂСЏР» РґРѕСЃС‚СѓРї Рє РїРѕС‡С‚Рµ', answer: 'РќР°РїРёС€РёС‚Рµ РІ РїРѕРґРґРµСЂР¶РєСѓ (M в†’ РџРѕРґРґРµСЂР¶РєР°) СЃ РґРѕРєР°Р·Р°С‚РµР»СЊСЃС‚РІРѕРј РІР»Р°РґРµРЅРёСЏ Р°РєРєР°СѓРЅС‚РѕРј.' },
+        { question: 'РљР°Рє РІСЃС‚СѓРїРёС‚СЊ РІ С„СЂР°РєС†РёСЋ?', answer: 'РџРѕРґР°Р№С‚Рµ Р·Р°СЏРІРєСѓ РЅР° С„РѕСЂСѓРјРµ РІ СЂР°Р·РґРµР»Рµ С„СЂР°РєС†РёР№ РёР»Рё РЅР°Р№РґРёС‚Рµ СЂРµРєСЂСѓС‚РµСЂР° РІ РёРіСЂРµ.' },
+        { question: 'РњРѕР№ Р°РІС‚РѕРјРѕР±РёР»СЊ РїСЂРѕРїР°Р»', answer: 'РџСЂРѕРІРµСЂСЊС‚Рµ РіР°СЂР°Р¶ (M в†’ РџСЂРѕС„РёР»СЊ в†’ РўСЂР°РЅСЃРїРѕСЂС‚). Р•СЃР»Рё РЅРµС‚ вЂ” РЅР°РїРёС€РёС‚Рµ РІ РїРѕРґРґРµСЂР¶РєСѓ.' },
+        { question: 'РљР°Рє РїРѕРїРѕР»РЅРёС‚СЊ Р±Р°Р»Р°РЅСЃ?', answer: 'M в†’ РњР°РіР°Р·РёРЅ в†’ РџРѕРїРѕР»РЅРёС‚СЊ СЃС‡С‘С‚. РћРїР»Р°С‚Р° С‡РµСЂРµР· РґРѕРЅР°С‚-СЃРёСЃС‚РµРјСѓ РїСЂРѕРµРєС‚Р°.' },
+        { question: 'Р—Р°Р±Р°РЅРёР»Рё РЅРµ Р·Р° С‡С‚Рѕ', answer: 'РџРѕРґР°Р№С‚Рµ Р°РїРµР»Р»СЏС†РёСЋ РЅР° С„РѕСЂСѓРјРµ РІ СЂР°Р·РґРµР»Рµ "Р–Р°Р»РѕР±С‹ РЅР° Р°РґРјРёРЅРёСЃС‚СЂР°С†РёСЋ".' },
+        { question: 'РљР°Рє СѓСЃС‚Р°РЅРѕРІРёС‚СЊ СЃРєРёРЅ?', answer: 'M в†’ Р’РЅРµС€РЅРёР№ РІРёРґ в†’ РџРµСЂСЃРѕРЅР°Р¶. Р”РѕСЃС‚СѓРїРЅС‹Рµ СЃРєРёРЅС‹ Р·Р°РІРёСЃСЏС‚ РѕС‚ РїРѕР»Р° Рё VIP.' },
+        { question: 'РќРµ СЂР°Р±РѕС‚Р°РµС‚ РіРѕР»РѕСЃРѕРІРѕР№ С‡Р°С‚', answer: 'РџСЂРѕРІРµСЂСЊС‚Рµ РЅР°СЃС‚СЂРѕР№РєРё (M в†’ РќР°СЃС‚СЂРѕР№РєРё в†’ РЈРїСЂР°РІР»РµРЅРёРµ в†’ Р“РѕР»РѕСЃРѕРІРѕР№ С‡Р°С‚), РѕР±РЅРѕРІРёС‚Рµ РґСЂР°Р№РІРµСЂС‹ Р·РІСѓРєР°.' }
+    ];
+
+    // Account security (placeholder)
+    const trustedDevices = [];
+    const loginHistory = [];
+    const twoFactorEnabled = false;
+    const backupCodesCount = 0;
+    const failedLogins30d = 0;
+    const forumLinked = false;
+    const forumName = 'РќРµ РїСЂРёРІСЏР·Р°РЅ';
+
+    // Support data - fetch player's tickets
+    let supportTickets = [];
+    try {
+        const [tickets] = await db.query(
+            `SELECT id, category, priority, subject, status, assigned_admin_name, created_at, updated_at, closed_at
+             FROM support_tickets
+             WHERE account_id = ?
+             ORDER BY
+                 CASE status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 WHEN 'waiting_player' THEN 2 ELSE 3 END,
+                 created_at DESC
+             LIMIT 10`,
+            [player.accountId]
+        );
+        for (const ticket of tickets) {
+            const [msgCount] = await db.query(
+                'SELECT COUNT(*) as cnt FROM support_messages WHERE ticket_id = ?',
+                [ticket.id]
+            );
+            ticket.messageCount = msgCount[0].cnt;
+        }
+        supportTickets = tickets;
+    } catch (e) {
+        console.error('[MENU] Support tickets fetch error:', e);
+    }
+
+    const data = {
+        name: player.name,
+        staticId: player.accountId,
+        id: player.id,
+        money: player.getVariable('money') || 0,
+        bank: player.getVariable('bank') || 0,
+        hp: Math.round(player.health),
+        armour: Math.round(player.armour),
+        faction: fac ? fac.name : 'Р‘РµР·СЂР°Р±РѕС‚РЅС‹Р№',
+        rank: fac ? getRankName(player.factionId, player.factionRank) : 'Р“СЂР°Р¶РґР°РЅРёРЅ',
+        adminLevel: player.adminLevel || 0,
+        vehicles,
+        properties: [],
+        shop: SHOP_ITEMS,
+        animations: ANIMATIONS.map(a => ({ id: a.id, name: a.name })),
+        skills: [
