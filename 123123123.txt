@@ -1,0 +1,245 @@
+========== MENU SUPPORT QUERY ==========
+
+  packages\rp_core\menu.js:25:    { id: 'pushups', name: 'Отжимания', dict: 'amb@world_human_push_ups@male@base', an
+im: 'base', flag: 1 },
+  packages\rp_core\menu.js:26:    { id: 'clap', name: 'Аплодисменты', dict: 'amb@world_human_cheering@male_a', anim:
+ 'base', flag: 49 },
+  packages\rp_core\menu.js:27:    { id: 'facepalm', name: 'Фейспалм', dict: 'anim@mp_player_intupperface_palm', anim
+: 'idle_a', flag: 49 }
+  packages\rp_core\menu.js:28:];
+  packages\rp_core\menu.js:29:
+> packages\rp_core\menu.js:30:async function sendMenuData(player) {
+  packages\rp_core\menu.js:31:    if (!player.accountId) return;
+  packages\rp_core\menu.js:32:
+  packages\rp_core\menu.js:33:    const fac = FACTIONS[player.factionId];
+  packages\rp_core\menu.js:34:    const vehicles = [];
+  packages\rp_core\menu.js:35:    if (player.jobVeh && mp.vehicles.exists(player.jobVeh)) {
+  packages\rp_core\menu.js:36:        vehicles.push({ model: 'Rumpo (Служебный)', plate: player.jobVeh.numberPlate |
+| 'DELIVERY', status: 'На линии' });
+  packages\rp_core\menu.js:37:    }
+  packages\rp_core\menu.js:38:    if (player.vehicle && player.vehicle !== player.jobVeh) {
+  packages\rp_core\menu.js:39:        vehicles.push({ model: 'Текущий транспорт', plate: player.vehicle.numberPlate
+|| 'RENT', status: 'Вы за рулём' });
+  packages\rp_core\menu.js:40:    }
+  packages\rp_core\menu.js:41:
+  packages\rp_core\menu.js:42:    // Licenses data (placeholder - no DB table yet)
+  packages\rp_core\menu.js:180:    // Support data - fetch player's tickets
+  packages\rp_core\menu.js:181:    let supportTickets = [];
+  packages\rp_core\menu.js:182:    try {
+  packages\rp_core\menu.js:183:        const [tickets] = await db.query(
+  packages\rp_core\menu.js:184:            `SELECT id, category, priority, subject, status, assigned_admin_name, cre
+ated_at, updated_at, closed_at
+> packages\rp_core\menu.js:185:             FROM support_tickets
+  packages\rp_core\menu.js:186:             WHERE account_id = ?
+  packages\rp_core\menu.js:187:             ORDER BY
+  packages\rp_core\menu.js:188:                 CASE status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 WHEN 'waiti
+ng_player' THEN 2 ELSE 3 END,
+  packages\rp_core\menu.js:189:                 created_at DESC
+  packages\rp_core\menu.js:190:             LIMIT 10`,
+  packages\rp_core\menu.js:191:            [player.accountId]
+  packages\rp_core\menu.js:192:        );
+  packages\rp_core\menu.js:193:        for (const ticket of tickets) {
+  packages\rp_core\menu.js:194:            const [msgCount] = await db.query(
+> packages\rp_core\menu.js:195:                'SELECT COUNT(*) as cnt FROM support_messages WHERE ticket_id = ?',
+  packages\rp_core\menu.js:196:                [ticket.id]
+  packages\rp_core\menu.js:197:            );
+  packages\rp_core\menu.js:198:            ticket.messageCount = msgCount[0].cnt;
+  packages\rp_core\menu.js:199:        }
+  packages\rp_core\menu.js:200:        supportTickets = tickets;
+  packages\rp_core\menu.js:201:    } catch (e) {
+  packages\rp_core\menu.js:202:        console.error('[MENU] Support tickets fetch error:', e);
+  packages\rp_core\menu.js:203:    }
+  packages\rp_core\menu.js:204:
+  packages\rp_core\menu.js:205:    const data = {
+  packages\rp_core\menu.js:206:        name: player.name,
+  packages\rp_core\menu.js:207:        staticId: player.accountId,
+  packages\rp_core\menu.js:264:    };
+  packages\rp_core\menu.js:265:
+  packages\rp_core\menu.js:266:    player.call('client:setMenuData', [JSON.stringify(data)]);
+  packages\rp_core\menu.js:267:}
+  packages\rp_core\menu.js:268:
+> packages\rp_core\menu.js:269:mp.events.add('server:getMenuData', (player) => sendMenuData(player));
+  packages\rp_core\menu.js:270:
+  packages\rp_core\menu.js:271:// Промокоды
+  packages\rp_core\menu.js:272:mp.events.add('server:redeemPromo', async (player, rawCode) => {
+  packages\rp_core\menu.js:273:    if (!player.accountId || !rawCode) return;
+  packages\rp_core\menu.js:274:    const code = rawCode.trim().toUpperCase();
+  packages\rp_core\menu.js:275:    const promo = PROMOCODES[code];
+  packages\rp_core\menu.js:276:
+  packages\rp_core\menu.js:277:    if (!promo) {
+  packages\rp_core\menu.js:278:        return player.call('client:menuNotify', ['error', `Промокод "${code}" не найд
+ен.`]);
+  packages\rp_core\menu.js:279:    }
+  packages\rp_core\menu.js:280:
+  packages\rp_core\menu.js:281:    if (!player.usedPromos) player.usedPromos = new Set();
+  packages\rp_core\menu.js:304:    player.usedPromos.add(code);
+  packages\rp_core\menu.js:305:    if (promo.money) await changeMoney(player, promo.money);
+  packages\rp_core\menu.js:306:    if (promo.item) await addItem(player, promo.item, 1);
+  packages\rp_core\menu.js:307:
+  packages\rp_core\menu.js:308:    player.call('client:menuNotify', ['ok', `Промокод ${code} активирован: ${promo.de
+sc}`]);
+> packages\rp_core\menu.js:309:    sendMenuData(player);
+  packages\rp_core\menu.js:310:});
+  packages\rp_core\menu.js:311:
+  packages\rp_core\menu.js:312:// Покупка в магазине
+  packages\rp_core\menu.js:313:mp.events.add('server:buyShopItem', async (player, itemKey) => {
+  packages\rp_core\menu.js:314:    if (!player.accountId) return;
+  packages\rp_core\menu.js:315:    const item = SHOP_ITEMS.find(i => i.key === itemKey);
+  packages\rp_core\menu.js:316:    if (!item) return;
+  packages\rp_core\menu.js:317:
+  packages\rp_core\menu.js:318:    const money = player.getVariable('money') || 0;
+  packages\rp_core\menu.js:319:    if (money < item.price) {
+  packages\rp_core\menu.js:320:        return player.call('client:menuNotify', ['error', `Недостаточно средств (нужн
+о $${item.price}).`]);
+  packages\rp_core\menu.js:321:    }
+  packages\rp_core\menu.js:322:
+  packages\rp_core\menu.js:323:    await changeMoney(player, -item.price);
+  packages\rp_core\menu.js:324:    await addItem(player, item.key, 1);
+  packages\rp_core\menu.js:325:    player.call('client:menuNotify', ['ok', `Куплено: ${item.name} (-$${item.price}).
+ Предмет в инвентаре.`]);
+> packages\rp_core\menu.js:326:    sendMenuData(player);
+  packages\rp_core\menu.js:327:});
+  packages\rp_core\menu.js:328:
+  packages\rp_core\menu.js:329:// Анимации
+  packages\rp_core\menu.js:330:mp.events.add('server:playAnim', (player, animId) => {
+  packages\rp_core\menu.js:331:    const a = ANIMATIONS.find(x => x.id === animId);
+  packages\rp_core\menu.js:332:    if (!a || player.vehicle) return;
+  packages\rp_core\menu.js:333:    player.playAnimation(a.dict, a.anim, 1, a.flag);
+  packages\rp_core\menu.js:334:    player.call('client:menuNotify', ['ok', `Анимация: ${a.name}`]);
+  packages\rp_core\menu.js:335:});
+  packages\rp_core\menu.js:336:
+  packages\rp_core\menu.js:337:mp.events.add('server:stopAnim', (player) => {
+  packages\rp_core\menu.js:338:    player.stopAnimation();
+
+========== DB CONNECTION ==========
+const mysql = require('mysql2/promise');
+
+let pool = null;
+let isConnecting = false;
+let connectionPromise = null;
+
+const DB_CONFIG = {
+    host: '127.0.0.1',
+    user: 'root',
+    password: 'garasasat56AS',
+    database: 'ragemp_rp',
+    waitForConnections: true,
+    connectionLimit: 10,
+    connectTimeout: 10000,
+    queueLimit: 0,
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 30000,
+};
+
+/**
+ * РЎРѕР·РґР°С‘С‚ РїСѓР» СЃРѕРµРґРёРЅРµРЅРёР№ СЃ РѕР±СЂР°Р±РѕС‚РєРѕР№ РѕС€РёР±РѕРє
+ */
+function createPool() {
+    const p = mysql.createPool(DB_CONFIG);
+
+    p.on('error', (err) => {
+        console.error('[DB] Pool error:', err.code, err.message);
+        if (err.code === 'PROTOCOL_CONNECTION_LOST' ||
+            err.code === 'ECONNRESET' ||
+            err.code === 'ETIMEDOUT' ||
+            err.code === 'PROTOCOL_ENQUEUE_AFTER_FATAL_ERROR') {
+            console.log('[DB] Connection lost, will reconnect on next query...');
+            pool = null;
+        }
+    });
+
+    return p;
+}
+
+/**
+ * РџРѕР»СѓС‡Р°РµС‚ РїСѓР», СЃРѕР·РґР°С‘С‚ РїСЂРё РЅРµРѕР±С…РѕРґРёРјРѕСЃС‚Рё СЃ retry Р»РѕРіРёРєРѕР№
+ */
+async function getPool() {
+    if (pool) return pool;
+
+    if (isConnecting && connectionPromise) {
+        return connectionPromise;
+    }
+
+    isConnecting = true;
+    connectionPromise = (async () => {
+        let attempts = 0;
+        const maxAttempts = 5;
+        const baseDelay = 2000;
+
+        while (attempts < maxAttempts) {
+            try {
+                attempts++;
+                console.log(`[DB] РџРѕРґРєР»СЋС‡РµРЅРёРµ Рє MySQL (РїРѕРїС‹С‚РєР° ${attempts}/${maxAttempts})...`);
+
+                const p = createPool();
+
+                // РџСЂРѕРІРµСЂСЏРµРј СЃРѕРµРґРёРЅРµРЅРёРµ
+                const conn = await p.getConnection();
+                console.log('[DB] Р‘Р°Р·Р° РґР°РЅРЅС‹С… MySQL СѓСЃРїРµС€РЅРѕ РїРѕРґРєР»СЋС‡РµРЅР°!');
+                conn.release();
+
+                pool = p;
+                return pool;
+            } catch (err) {
+                console.error(`[DB] РћС€РёР±РєР° РїРѕРґРєР»СЋС‡РµРЅРёСЏ (РїРѕРїС‹С‚РєР° ${attempts}):`, err.message);
+
+                if (attempts >= maxAttempts) {
+                    console.error('[DB] РџСЂРµРІС‹С€РµРЅРѕ РјР°РєСЃРёРјР°Р»СЊРЅРѕРµ РєРѕР»РёС‡РµСЃС‚РІРѕ РїРѕРїС‹С‚РѕРє РїРѕРґРєР»СЋС‡РµРЅРёСЏ');
+                    throw err;
+                }
+
+                const delay = baseDelay * Math.pow(1.5, attempts - 1); // СЌРєСЃРїРѕРЅРµРЅС†РёР°Р»СЊРЅР°СЏ Р·Р°РґРµСЂР¶РєР°
+                console.log(`[DB] РџРѕРІС‚РѕСЂРЅР°СЏ РїРѕРїС‹С‚РєР° С‡РµСЂРµР· ${delay}РјСЃ...`);
+                await new Promise(r => setTimeout(r, delay));
+            }
+        }
+    })();
+
+    try {
+        return await connectionPromise;
+    } finally {
+        isConnecting = false;
+        connectionPromise = null;
+    }
+}
+
+/**
+ * РћР±С‘СЂС‚РєР° РґР»СЏ РІС‹РїРѕР»РЅРµРЅРёСЏ Р·Р°РїСЂРѕСЃРѕРІ СЃ Р°РІС‚Рѕ-РїРµСЂРµРїРѕРґРєР»СЋС‡РµРЅРёРµРј
+ */
+async function query(sql, params) {
+    const p = await getPool();
+
+    let attempts = 0;
+    const maxAttempts = 3;
+
+    while (attempts < maxAttempts) {
+        try {
+            return await p.query(sql, params);
+        } catch (err) {
+            attempts++;
+
+            // Р•СЃР»Рё РѕС€РёР±РєР° СЃРѕРµРґРёРЅРµРЅРёСЏ - СЃР±СЂР°СЃС‹РІР°РµРј РїСѓР» Рё РїСЂРѕР±СѓРµРј СЃРЅРѕРІР°
+            if (err.code === 'PROTOCOL_CONNECTION_LOST' ||
+                err.code === 'ECONNRESET' ||
+                err.code === 'ETIMEDOUT' ||
+                err.code === 'PROTOCOL_ENQUEUE_AFTER_FATAL_ERROR' ||
+                err.code === 'ER_SERVER_GONE_ERROR' ||
+                err.code === 'ER_SERVER_SHUTDOWN') {
+
+                console.warn(`[DB] Query failed (attempt ${attempts}): ${err.code}, reconnecting...`);
+                pool = null;
+
+                if (attempts < maxAttempts) {
+                    await new Promise(r => setTimeout(r, 1000 * attempts));
+                    continue;
+                }
+            }
+
+            throw err;
+        }
+    }
+}
+
+/**
+
