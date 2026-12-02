@@ -1,0 +1,1717 @@
+========== ENGINE ==========
+
+  client_packages\index.js:94:
+  client_packages\index.js:95:// --- Р•Р”РРќРђРЇ РЎРРЎРўР•РњРђ РР“Р РћР’Р«РҐ РљР›РђР’РРЁ ---
+> client_packages\index.js:96:const gameKeybinds = {};
+> client_packages\index.js:97:const gameKeybindHandlers = {};
+> client_packages\index.js:98:const savedKeybinds = mp.storage.data.keybinds || {};
+> client_packages\index.js:99:mp.storage.data.keybinds = savedKeybinds;
+  client_packages\index.js:100:
+> client_packages\index.js:101:function registerKeybind(id, defaultKey, onDown, onUp) {
+> client_packages\index.js:102:    let key = Number(savedKeybinds[id] || defaultKey);
+  client_packages\index.js:103:
+  client_packages\index.js:104:    if (!Number.isInteger(key) || key < 1 || key > 255) {
+  client_packages\index.js:105:        key = defaultKey;
+  client_packages\index.js:107:
+  client_packages\index.js:108:    // Resolve conflicts by finding a free key, falling back to default
+> client_packages\index.js:109:    let conflict = Object.keys(gameKeybinds).find(other => gameKeybinds[other] === ke
+y);
+  client_packages\index.js:110:    if (conflict) {
+  client_packages\index.js:111:        // Try default key
+  client_packages\index.js:112:        key = defaultKey;
+> client_packages\index.js:113:        conflict = Object.keys(gameKeybinds).find(other => gameKeybinds[other] === ke
+y);
+  client_packages\index.js:114:        if (conflict) {
+  client_packages\index.js:115:            // Find any free key
+  client_packages\index.js:116:            for (let k = 1; k <= 255; k++) {
+> client_packages\index.js:117:                if (!Object.keys(gameKeybinds).some(other => gameKeybinds[other] ===
+k)) {
+  client_packages\index.js:118:                    key = k;
+  client_packages\index.js:119:                    break;
+  client_packages\index.js:120:                }
+  client_packages\index.js:123:    }
+  client_packages\index.js:124:
+> client_packages\index.js:125:    gameKeybinds[id] = key;
+> client_packages\index.js:126:    gameKeybindHandlers[id] = { onDown, onUp };
+  client_packages\index.js:127:
+  client_packages\index.js:128:    if (onDown) mp.keys.bind(key, false, onDown);
+  client_packages\index.js:129:    if (onUp) mp.keys.bind(key, true, onUp);
+  client_packages\index.js:130:}
+  client_packages\index.js:131:
+> client_packages\index.js:132:function setGameKeybind(id, newKey) {
+  client_packages\index.js:133:    const key = Number(newKey);
+> client_packages\index.js:134:    const handlers = gameKeybindHandlers[id];
+  client_packages\index.js:135:
+  client_packages\index.js:136:    if (!handlers || !Number.isInteger(key) || key < 1 || key > 255) return false;
+  client_packages\index.js:137:
+> client_packages\index.js:138:    const conflict = Object.keys(gameKeybinds).find(other =>
+> client_packages\index.js:139:        other !== id && gameKeybinds[other] === key
+  client_packages\index.js:140:    );
+  client_packages\index.js:141:
+  client_packages\index.js:142:    if (conflict) {
+  client_packages\index.js:145:    }
+  client_packages\index.js:146:
+> client_packages\index.js:147:    const oldKey = gameKeybinds[id];
+  client_packages\index.js:148:
+  client_packages\index.js:149:    if (handlers.onDown) mp.keys.unbind(oldKey, false, handlers.onDown);
+  client_packages\index.js:150:    if (handlers.onUp) mp.keys.unbind(oldKey, true, handlers.onUp);
+  client_packages\index.js:151:
+> client_packages\index.js:152:    gameKeybinds[id] = key;
+> client_packages\index.js:153:    savedKeybinds[id] = key;
+  client_packages\index.js:154:
+  client_packages\index.js:155:    if (handlers.onDown) mp.keys.bind(key, false, handlers.onDown);
+  client_packages\index.js:156:    if (handlers.onUp) mp.keys.bind(key, true, handlers.onUp);
+  client_packages\index.js:160:}
+  client_packages\index.js:161:
+> client_packages\index.js:162:function getGameKeybinds() {
+> client_packages\index.js:163:    return JSON.stringify(gameKeybinds);
+  client_packages\index.js:164:}
+> client_packages\index.js:165:// --- CLIENT-SIDE KEYBIND CAPTURE ---
+> client_packages\index.js:166:let keybindCaptureId = null;
+> client_packages\index.js:167:const keybindCaptureHandlers = {};
+  client_packages\index.js:168:
+> client_packages\index.js:169:function stopClientKeybindCapture() {
+> client_packages\index.js:170:    Object.keys(keybindCaptureHandlers).forEach(code => {
+> client_packages\index.js:171:        mp.keys.unbind(Number(code), false, keybindCaptureHandlers[code]);
+> client_packages\index.js:172:        delete keybindCaptureHandlers[code];
+  client_packages\index.js:173:    });
+> client_packages\index.js:174:    keybindCaptureId = null;
+  client_packages\index.js:175:}
+  client_packages\index.js:176:
+> client_packages\index.js:177:function startClientKeybindCapture(id) {
+> client_packages\index.js:178:    if (typeof id !== 'string' || !gameKeybindHandlers[id]) return;
+  client_packages\index.js:179:
+> client_packages\index.js:180:    stopClientKeybindCapture();
+> client_packages\index.js:181:    keybindCaptureId = id;
+  client_packages\index.js:182:
+  client_packages\index.js:183:    // Keyboard VK codes + Mouse 4 / Mouse 5
+  client_packages\index.js:184:    const codes = [5, 6];
+  client_packages\index.js:187:    codes.forEach(code => {
+  client_packages\index.js:188:        const handler = () => {
+> client_packages\index.js:189:            if (!keybindCaptureId) return;
+  client_packages\index.js:190:
+> client_packages\index.js:191:            const targetId = keybindCaptureId;
+> client_packages\index.js:192:            stopClientKeybindCapture();
+  client_packages\index.js:193:
+  client_packages\index.js:194:            if (code === 27) {
+  client_packages\index.js:195:                mp.events.call('client:menuNotify', 'info', 'РР·РјРµРЅРµРЅРёРµ РѕС‚Р
+јРµРЅРµРЅРѕ');
+> client_packages\index.js:196:                if (menuBrowser) menuBrowser.execute('finishKeybindCapture()');
+  client_packages\index.js:197:                return;
+  client_packages\index.js:198:            }
+  client_packages\index.js:199:
+> client_packages\index.js:200:            if (setGameKeybind(targetId, code)) {
+  client_packages\index.js:201:                mp.events.call('client:menuNotify', 'success', 'РљР»Р°РІРёС€Р° СЃРѕС…
+СЂР°РЅРµРЅР°');
+  client_packages\index.js:202:            }
+  client_packages\index.js:203:
+  client_packages\index.js:204:            if (menuBrowser) {
+> client_packages\index.js:205:                menuBrowser.execute('finishKeybindCapture()');
+> client_packages\index.js:206:                menuBrowser.execute('setKeybinds(' + getGameKeybinds() + ')');
+  client_packages\index.js:207:            }
+  client_packages\index.js:208:        };
+  client_packages\index.js:209:
+> client_packages\index.js:210:        keybindCaptureHandlers[code] = handler;
+  client_packages\index.js:211:        mp.keys.bind(code, false, handler);
+  client_packages\index.js:212:    });
+  client_packages\index.js:213:
+  client_packages\index.js:214:    mp.events.call('client:menuNotify', 'info', 'РќР°Р¶РјРёС‚Рµ РєР»Р°РІРёС€Сѓ РёР»Рё
+ Mouse 4/5. Esc вЂ” РѕС‚РјРµРЅР°');
+  client_packages\index.js:215:}
+> client_packages\index.js:216:// --- END CLIENT-SIDE KEYBIND CAPTURE ---
+  client_packages\index.js:217:// --- РљРћРќР•Р¦ РЎРРЎРўР•РњР« РљР›РђР’РРЁ ---
+  client_packages\index.js:218:// --- PROXIMITY VOICE: PUSH TO TALK ---
+  client_packages\index.js:219:let voiceAuthorized = false;
+  client_packages\index.js:221:let voicePttKey = 0x4E; // N РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ
+  client_packages\index.js:222:
+> client_packages\index.js:223:registerKeybind('voice', voicePttKey, startProximityVoice, stopProximityVoice);
+  client_packages\index.js:224:// --- HUD DISPLAY MODES: 0 = FULL, 1 = NO HINTS, 2 = HIDDEN ---
+  client_packages\index.js:225:let hudDisplayMode = 0;
+  client_packages\index.js:226:
+  client_packages\index.js:254:}
+  client_packages\index.js:255:
+> client_packages\index.js:256:registerKeybind('hudToggle', 0x30, null, toggleHudDisplay);
+  client_packages\index.js:257:
+  client_packages\index.js:258:function stopProximityVoice() {
+  client_packages\index.js:259:    if (!voicePttActive) return;
+  client_packages\index.js:335:
+  client_packages\index.js:336:// Р С™Р В»Р В°Р Р†Р С‘РЎв‚¬Р В° T (0x54) РІР‚вЂќ РЎвЂЎР В°РЎвЂљ
+> client_packages\index.js:337:registerKeybind('chat', 0x54, null, () => {
+  client_packages\index.js:338:    if (isAnyUiOpen()) return;
+  client_packages\index.js:339:    chatOpen = true;
+  client_packages\index.js:340:    customChat.execute('openChat(true)');
+  client_packages\index.js:487:        const rpm = Number(veh.rpm) || 0;
+  client_packages\index.js:488:        const gear = Number(veh.gear) || 0;
+> client_packages\index.js:489:        const engine = veh.getIsEngineRunning();
+  client_packages\index.js:490:        const locked = veh.getDoorLockStatus() === 2;
+> client_packages\index.js:491:        hudBrowser.execute(`updateSpeedo(true, ${speed}, ${rpm}, ${gear}, ${engine},
+${locked})`);
+  client_packages\index.js:492:    } else {
+  client_packages\index.js:493:        hudBrowser.execute(`updateSpeedo(false, 0, 0, 0, false, false)`);
+  client_packages\index.js:494:    }}, 120);
+  client_packages\index.js:500:
+  client_packages\index.js:501:// B (0x42) РІР‚вЂќ Р Т‘Р Р†Р С‘Р С–Р В°РЎвЂљР ВµР В»РЎРЉ
+> client_packages\index.js:502:registerKeybind('passenger', 0x47, null, enterPassengerVehicle);
+> client_packages\index.js:503:registerKeybind('seatbelt', 0x4A, null, togglePlitSeatbelt);
+> client_packages\index.js:504:registerKeybind('engine', 0x42, () => {
+  client_packages\index.js:505:    if (isAnyUiOpen()) return;
+  client_packages\index.js:506:    const player = mp.players.local;
+  client_packages\index.js:507:    if (!player.vehicle) return;
+  client_packages\index.js:508:    if (player.seat !== 0) return;
+> client_packages\index.js:509:    console.log('[Engine] Keybind triggered, calling server:toggleEngine');
+> client_packages\index.js:510:    mp.events.callRemote('server:toggleEngine');
+  client_packages\index.js:511:}, null);
+  client_packages\index.js:512:
+  client_packages\index.js:513:// L (0x4C) РІР‚вЂќ Р В·Р В°Р СР С”Р С‘
+> client_packages\index.js:514:registerKeybind('lock', 0x4C, null, () => {
+  client_packages\index.js:515:    if (isAnyUiOpen()) return;
+  client_packages\index.js:516:    mp.events.callRemote('server:toggleLock');
+  client_packages\index.js:517:});
+  client_packages\index.js:532:}
+  client_packages\index.js:533:
+> client_packages\index.js:534:registerKeybind('menu', 0x4D, null, toggleMenu);
+  client_packages\index.js:535:
+  client_packages\index.js:536:mp.events.add('client:setMenuData', (jsonData) => { if (menuBrowser) menuBrowser.exec
+ute(`setMenuData(${jsonData})`); });
+  client_packages\index.js:537:
+  client_packages\index.js:548:mp.events.add('cef:toggleRadar', (state) => mp.game.ui.displayRadar(Boolean(state)));
+  client_packages\index.js:549:mp.events.add('cef:closeMenu', () => { if (menuBrowser) toggleMenu(); });
+> client_packages\index.js:550:mp.events.add('cef:startKeybindCapture', (id) => startClientKeybindCapture(id));
+  client_packages\index.js:551:
+> client_packages\index.js:552:mp.events.add('cef:requestKeybinds', () => {
+> client_packages\index.js:553:    if (menuBrowser) menuBrowser.execute('setKeybinds(' + getGameKeybinds() + ')');
+  client_packages\index.js:554:});
+  client_packages\index.js:555:
+> client_packages\index.js:556:mp.events.add('cef:setKeybind', (id, code) => {
+  client_packages\index.js:557:    if (typeof id !== 'string') return;
+> client_packages\index.js:558:    if (setGameKeybind(id, code)) {
+  client_packages\index.js:559:        mp.events.call('client:menuNotify', 'success', 'РљР»Р°РІРёС€Р° СЃРѕС…СЂР°РЅРµ
+РЅР°');
+> client_packages\index.js:560:        if (menuBrowser) menuBrowser.execute('setKeybinds(' + getGameKeybinds() + ')'
+);
+  client_packages\index.js:561:    }
+  client_packages\index.js:562:});
+  client_packages\index.js:563:
+  client_packages\index.js:611:}
+  client_packages\index.js:612:
+> client_packages\index.js:613:registerKeybind('inventory', 0x49, null, toggleInventory);
+  client_packages\index.js:614:mp.events.add('client:setInventory', (jsonList) => { if (invBrowser) invBrowser.execu
+te(`setInventory(${jsonList})`); });
+  client_packages\index.js:615:mp.events.add('cef:useItem', (itemKey) => mp.events.callRemote('server:useItem', item
+Key));
+  client_packages\index.js:616:mp.events.add('cef:dropItem', (itemKey) => mp.events.callRemote('server:dropItem', it
+emKey));
+  client_packages\index.js:745:
+  client_packages\index.js:746:// --- Р вЂўР вЂќР ВР СњР С’Р Р‡ Р С”Р В»Р В°Р Р†Р С‘РЎв‚¬Р В° E (0x45) Р Т‘Р В»РЎРЏ
+ Р Р†РЎРѓР ВµРЎвЂ¦ Р СР В°РЎР‚Р С”Р ВµРЎР‚Р С•Р Р† ---
+> client_packages\index.js:747:registerKeybind('interact', 0x45, null, () => {
+  client_packages\index.js:748:    if (isAnyUiOpen()) return;
+  client_packages\index.js:749:    mp.events.callRemote('server:jobInteract');
+  client_packages\index.js:750:    mp.events.callRemote('server:salonInteract');
+  client_packages\index.js:833:});
+  client_packages\index.js:834:// F2 РІР‚вЂќ NoClip
+> client_packages\index.js:835:savedKeybinds.noclip = 117;
+> client_packages\index.js:836:mp.storage.data.keybinds = savedKeybinds;
+> client_packages\index.js:837:registerKeybind('noclip', 117, null, () => {
+  client_packages\index.js:838:    if (localAdminLevel >= 2) mp.events.callRemote('server:toggleNoClip');
+  client_packages\index.js:839:});
+> client_packages\index.js:840:registerKeybind('pickup', 113, null, () => {
+  client_packages\index.js:841:    if (!isAnyUiOpen()) mp.events.callRemote('server:pickupDroppedItem');
+  client_packages\index.js:842:});
+  client_packages\index.js:843:
+  client_packages\index.js:880:}
+  client_packages\index.js:881:
+> client_packages\index.js:882:registerKeybind('adminPanel', 0x73, null, toggleAdminPanel);
+  client_packages\index.js:883:
+  client_packages\index.js:884:mp.events.add('client:admin:setPlayers', (playersJson) => {
+  client_packages\index.js:885:    if (!adminBrowser) return;
+
+========== AUTOSHOP ==========
+D:\ragemp_rp\packages\rp_core\autoshop.js
+client_packages\index.js:724:        'if (typeof window.onOpenAutoshop === "function") window.onOpenAutoshop(' +
+client_packages\index.js:728:mp.events.add('client:openAutoshop', (jsonStr) => {
+client_packages\index.js:740:mp.events.add('cef:autoshop:closed', closeAutoshop);
+client_packages\index.js:741:mp.events.add('cef:autoshop:buy', (vehicleIndex, isOrg, colorIndex) => mp.events.callRe
+mote('server:autoshop:buy', vehicleIndex, isOrg ? 2 : 1, colorIndex));
+client_packages\index.js:742:mp.events.add('cef:autoshop:testDrive', (vehicleIndex) => mp.events.callRemote('server:
+autoshop:testDrive', vehicleIndex));
+client_packages\index.js:751:    mp.events.callRemote('server:autoshop:open');
+client_packages\index_repaired_test.js:358:mp.events.add('client:openAutoshop', (jsonStr) => {
+client_packages\index_repaired_test.js:369:mp.events.add('cef:autoshop:closed', closeAutoshop);
+client_packages\index_repaired_test.js:370:mp.events.add('cef:autoshop:buy', (vehicleIndex, isOrg, colorIndex) => mp
+.events.callRemote('server:autoshop:buy', vehicleIndex, isOrg ? 2 : 1, colorIndex));
+client_packages\index_repaired_test.js:371:mp.events.add('cef:autoshop:testDrive', (vehicleIndex) => mp.events.callR
+emote('server:autoshop:testDrive', vehicleIndex));
+client_packages\cef\autoshop\preview-data.js:1:window.addEventListener("DOMContentLoaded", function(){ window.onOpen
+Autoshop("{\"money\":2500000,\"catalog\":[{\"index\":0,\"key\":\"500\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"im
+g\":\"500\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который по
+зволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"categ
+ory\":\"sport\"},{\"index\":1,\"key\":\"Sultan\",\"model\":\"Sultan\",\"name\":\"Karin\",\"img\":\"sultan\",\"desc\"
+:\"Полноприводный спортивный автомобиль, очень подходит для тех у кого пока не много денег, но хочется иметь качеств
+енный автомобиль.\",\"seats\":4,\"acceleration\":6.3,\"maxSpeed\":0,\"fuel\":100,\"price\":120000,\"category\":\"eco
+nomy\"},{\"index\":2,\"key\":\"SultanRS\",\"model\":\"Sultan RS\",\"name\":\"Karin\",\"img\":\"sultanrs\",\"desc\":\
+"Полноприводный суперкар, имеет небольшие изменения со своей первой версией, но из за своего класса и доступных моди
+фикаций цена у него немного больше.\",\"seats\":2,\"acceleration\":4.3,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,
+\"category\":\"sport\"},{\"index\":3,\"key\":\"Kuruma\",\"model\":\"Kuruma\",\"name\":\"Karin\",\"img\":\"kuruma\",\
+"desc\":\"Четырёхдверный спортивный седан, имеет среднюю цену на рынке и хорошие опции тюнинга.\",\"seats\":4,\"acce
+leration\":5.7,\"maxSpeed\":0,\"fuel\":100,\"price\":120000,\"category\":\"economy\"},{\"index\":4,\"key\":\"Fugitiv
+e\",\"model\":\"Fugitive\",\"name\":\"Cheval\",\"img\":\"fugitive\",\"desc\":\"Четырёхместный седан, подходит для те
+х, кто ищет красивый автомобиль за небольшие деньги.\",\"seats\":4,\"acceleration\":8.3,\"maxSpeed\":0,\"fuel\":100,
+\"price\":60000,\"category\":\"economy\"},{\"index\":5,\"key\":\"Tailgater\",\"model\":\"Tailgater\",\"name\":\"Obey
+\",\"img\":\"tailgater\",\"desc\":\"Высокопроизводительный, четырёхдверный седан, является одним из самых дешевых ав
+томобилей в премиум классе.\",\"seats\":4,\"acceleration\":8.8,\"maxSpeed\":0,\"fuel\":100,\"price\":60000,\"categor
+y\":\"economy\"},{\"index\":6,\"key\":\"Sentinel\",\"model\":\"Sentinel\",\"name\":\"Ubermacht\",\"img\":\"sentinel\
+",\"desc\":\"Это двухдверный спортивный автомобиль с типом кузова 'купе', имеет красивый внешний вид и небольшую цен
+у. \",\"seats\":2,\"acceleration\":8.3,\"maxSpeed\":0,\"fuel\":100,\"price\":50000,\"category\":\"economy\"},{\"inde
+x\":7,\"key\":\"F620\",\"model\":\"F620\",\"name\":\"Ocelot\",\"img\":\"f620\",\"desc\":\"Красивое двухдверное купе.
+ Подходит для людей, которые подобные автомобили, находится в средней ценовой категории.\",\"seats\":2,\"acceleratio
+n\":6.7,\"maxSpeed\":0,\"fuel\":100,\"price\":150000,\"category\":\"sedan\"},{\"index\":8,\"key\":\"Schwarzer\",\"mo
+del\":\"Schwartzer\",\"name\":\"Benefactor\",\"img\":\"schwarzer\",\"desc\":\"Двухместное спортивное купе. Данный ав
+томобиль подойдет для тех, кто любит погонять ночью. \",\"seats\":2,\"acceleration\":6.7,\"maxSpeed\":0,\"fuel\":100
+,\"price\":100000,\"category\":\"economy\"},{\"index\":9,\"key\":\"Exemplar\",\"model\":\"Exemplar\",\"name\":\"Dewb
+auchee\",\"img\":\"exemplar\",\"desc\":\"Это четырёхдверный автомобиль премиум класса с кузовом типа 'купе', имеет н
+е очень большой выбор в тюнинг-ателье, но его внешний вид сам по себе является достойным за свои деньги.\",\"seats\"
+:4,\"acceleration\":6.8,\"maxSpeed\":0,\"fuel\":100,\"price\":180000,\"category\":\"sedan\"},{\"index\":10,\"key\":\
+"Felon\",\"model\":\"Felon\",\"name\":\"Lampadati\",\"img\":\"felon\",\"desc\":\"Четырёхдверный автомобиль премиум к
+ласса, производится компанией Lampadati, а также имеет привлекательный внешний вид.\",\"seats\":4,\"acceleration\":0
+,\"maxSpeed\":0,\"fuel\":100,\"price\":240000,\"category\":\"sport\"},{\"index\":11,\"key\":\"Schafter2\",\"model\":
+\"Schafter\",\"name\":\"Benefactor\",\"img\":\"schafter2\",\"desc\":\"Седан бизнес класса, имеет очень красивый внеш
+ний вид, подходит для поездок на деловые встречи. \",\"seats\":4,\"acceleration\":7.1,\"maxSpeed\":0,\"fuel\":100,\"
+price\":60000,\"category\":\"economy\"},{\"index\":12,\"key\":\"Jackal\",\"model\":\"Jackal\",\"name\":\"Ocelot\",\"
+img\":\"jackal\",\"desc\":\"Четырёхдверный седан, имеет роскошный внешний вид, является не самым дорогим автомобилем
+ данного класса, что является его преимуществом.\",\"seats\":4,\"acceleration\":8.8,\"maxSpeed\":0,\"fuel\":100,\"pr
+ice\":90000,\"category\":\"economy\"},{\"index\":13,\"key\":\"Oracle2\",\"model\":\"Oracle\",\"name\":\"Ubermacht\",
+\"img\":\"oracle2\",\"desc\":\"Четырёхдверный седан, имеет заманчивый внешний вид, а также не очень большую цену для
+ такого автомобиля.\",\"seats\":4,\"acceleration\":6.4,\"maxSpeed\":0,\"fuel\":100,\"price\":120000,\"category\":\"e
+conomy\"},{\"index\":14,\"key\":\"Surano\",\"model\":\"Surano\",\"name\":\"Benefactor\",\"img\":\"surano\",\"desc\":
+\"Двухдверный спорткар, имеет среднюю цену на рынке, подходит для тех, кто любит удивлять окружающих.\",\"seats\":2,
+\"acceleration\":5.4,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"sedan\"},{\"index\":15,\"key\":\"Zi
+on\",\"model\":\"Zion\",\"name\":\"Ubermacht\",\"img\":\"zion\",\"desc\":\"Двухдверное купе, очень похож на некоторы
+е автомобили из данного автосалона, имеет неплохой внешний вид.\",\"seats\":2,\"acceleration\":0,\"maxSpeed\":0,\"fu
+el\":100,\"price\":200000,\"category\":\"sport\"},{\"index\":16,\"key\":\"Dominator\",\"model\":\"Dominator\",\"name
+\":\"Vapid\",\"img\":\"dominator\",\"desc\":\"Двухдверный маслкар, подходит для тех, кто любит уличные гонки или пог
+они от полиции, славится агрессивным внешним видом.\",\"seats\":2,\"acceleration\":7.3,\"maxSpeed\":0,\"fuel\":100,\
+"price\":50000,\"category\":\"muscle\"},{\"index\":17,\"key\":\"FQ2\",\"model\":\"FQ 2\",\"name\":\"Fathom\",\"img\"
+:\"fq2\",\"desc\":\"Среднеразмерный кроссовер, имеет не очень большую цену, а также красивый внешний вид для данного
+ класса авто.\",\"seats\":4,\"acceleration\":10.3,\"maxSpeed\":0,\"fuel\":100,\"price\":60000,\"category\":\"economy
+\"},{\"index\":18,\"key\":\"Gresley\",\"model\":\"Gresley\",\"name\":\"Bravado\",\"img\":\"gresley\",\"desc\":\"Четы
+рёхдверный внедорожник. Подходит для людей, которые любят покорять вершины или ездить по пустыне.\",\"seats\":4,\"ac
+celeration\":9.5,\"maxSpeed\":0,\"fuel\":100,\"price\":60000,\"category\":\"muscle\"},{\"index\":19,\"key\":\"Serran
+o\",\"model\":\"Serrano\",\"name\":\"Benefactor\",\"img\":\"serrano\",\"desc\":\"Четырёхдверный кроссовер, имеет неп
+лохой внешний вид и небольшую цену.\",\"seats\":4,\"acceleration\":9.1,\"maxSpeed\":0,\"fuel\":100,\"price\":60000,\
+"category\":\"suv\"},{\"index\":20,\"key\":\"Dubsta\",\"model\":\"Dubsta\",\"name\":\"Benefactor\",\"img\":\"dubsta\
+",\"desc\":\"Четырёхдверный внедорожник премиум класса, подходит для людей которые любят показать свой престиж или п
+охвастаться своими достижениями.\",\"seats\":4,\"acceleration\":10,\"maxSpeed\":0,\"fuel\":100,\"price\":60000,\"cat
+egory\":\"suv\"},{\"index\":21,\"key\":\"Rocoto\",\"model\":\"Rocoto\",\"name\":\"Obey\",\"img\":\"rocoto\",\"desc\"
+:\"Четырёхдверный компактный кроссовер, подходит для людей, которые не любят большие машины, а также является отличн
+ым универсалом.\",\"seats\":4,\"acceleration\":9.1,\"maxSpeed\":0,\"fuel\":100,\"price\":60000,\"category\":\"suv\"}
+,{\"index\":22,\"key\":\"Cavalcade2\",\"model\":\"Cavalcade 2\",\"name\":\"Albany\",\"img\":\"cavalcade2\",\"desc\":
+\"Спортивный полноприводный внедорожник, очень удобен для поездок за город и на природу. \",\"seats\":4,\"accelerati
+on\":9.2,\"maxSpeed\":0,\"fuel\":100,\"price\":60000,\"category\":\"muscle\"},{\"index\":23,\"key\":\"XLS\",\"model\
+":\"XLS\",\"name\":\"Benefactor\",\"img\":\"xls\",\"desc\":\"Роскошный внедорожник премиум класса, выполнен в соврем
+енном стиле, сразу видно, что за рулём сидит Босс!\",\"seats\":4,\"acceleration\":7,\"maxSpeed\":0,\"fuel\":100,\"pr
+ice\":120000,\"category\":\"suv\"},{\"index\":24,\"key\":\"Baller2\",\"model\":\"Baller\",\"name\":\"Gallivanter\",\
+"img\":\"baller2\",\"desc\":\"Четырёхдверный внедорожник премиум класса, внедорожник данного поколения славится свое
+й надёжностью и проходимостью по бездорожью.\",\"seats\":4,\"acceleration\":7.3,\"maxSpeed\":0,\"fuel\":100,\"price\
+":60000,\"category\":\"suv\"},{\"index\":25,\"key\":\"Elegy\",\"model\":\"Elegy\",\"name\":\"Annis\",\"img\":\"elegy
+\",\"desc\":\"Данный автомобиль предоставлен в виде двухдверного купе, подходит для тех людей, которые любят скорост
+ь и езду по ночному городу.\",\"seats\":2,\"acceleration\":4.5,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"catego
+ry\":\"sport\"},{\"index\":26,\"key\":\"Banshee\",\"model\":\"Banshee\",\"name\":\"Bravado\",\"img\":\"banshee\",\"d
+esc\":\"Мощный спортивный автомобиль премиум класса, если Вы любитель быстрой езды и рёва мощного двигателя, то данн
+ый автомобиль создан для вас.\",\"seats\":2,\"acceleration\":5.6,\"maxSpeed\":0,\"fuel\":100,\"price\":100000,\"cate
+gory\":\"muscle\"},{\"index\":27,\"key\":\"Massacro2\",\"model\":\"Massacro Racecar\",\"name\":\"Dewbauchee\",\"img\
+":\"massacro2\",\"desc\":\"Двухдверный гоночный автомобиль, продается сразу с интересным винилом и имеет большую вар
+иацию тюнинга.\",\"seats\":2,\"acceleration\":4.6,\"maxSpeed\":0,\"fuel\":100,\"price\":300000,\"category\":\"sport\
+"},{\"index\":28,\"key\":\"GP1\",\"model\":\"GP1\",\"name\":\"Progen\",\"img\":\"gp1\",\"desc\":\"Двухдверный суперк
+ар, имеет привлекательную цену для автомобиля премиум класса. \",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fue
+l\":100,\"price\":600000,\"category\":\"super\"},{\"index\":29,\"key\":\"Revolter\",\"model\":\"Revolter\",\"name\":
+\"Ubermacht\",\"img\":\"revolter\",\"desc\":\"Четырёхдверный роскошный спортивный автомобиль. Если вы хотите впечатл
+ить свою вторую половинку, то данный автомобиль точно для вас. \",\"seats\":4,\"acceleration\":3.9,\"maxSpeed\":0,\"
+fuel\":100,\"price\":480000,\"category\":\"sport\"},{\"index\":30,\"key\":\"Brawler\",\"model\":\"Brawler\",\"name\"
+:\"Coil\",\"img\":\"brawler\",\"desc\":\"Двухместный внедорожник. Данный автомобиль предпочитают люди которые любят
+гонки по бездорожью.\",\"seats\":2,\"acceleration\":5.2,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"
+offroad\"},{\"index\":31,\"key\":\"Sandking\",\"model\":\"Sandking XL\",\"name\":\"Vapid\",\"img\":\"sandking\",\"de
+sc\":\"Один из самых мощных внедорожников. Настоящий пикап для настоящего мужчины.\",\"seats\":4,\"acceleration\":9.
+3,\"maxSpeed\":0,\"fuel\":100,\"price\":60000,\"category\":\"muscle\"},{\"index\":32,\"key\":\"Sandking2\",\"model\"
+:\"Sandking SWB\",\"name\":\"Vapid\",\"img\":\"sandking2\",\"desc\":\"Двухдверная версия Sandking'a, благодаря этому
+ он легче и мощнее предыдущей версии. Всё еще для настоящего мужчины!\",\"seats\":4,\"acceleration\":9.5,\"maxSpeed\
+":0,\"fuel\":100,\"price\":60000,\"category\":\"muscle\"},{\"index\":33,\"key\":\"Feltzer2\",\"model\":\"Feltzer\",\
+"name\":\"Benefactor\",\"img\":\"feltzer2\",\"desc\":\"Двухдверный спорткар. Имеет неплохой внешний внешний вид, а т
+акже подходит для уличных гонок.\",\"seats\":2,\"acceleration\":5.4,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"c
+ategory\":\"classic\"},{\"index\":34,\"key\":\"Massacro\",\"model\":\"Massacro\",\"name\":\"Dewbauchee\",\"img\":\"m
+assacro\",\"desc\":\"Двухдверный роскошный спортивный автомобиль, в отличие от его второй версии, выполнен в более с
+покойном стиле.\",\"seats\":2,\"acceleration\":4.7,\"maxSpeed\":0,\"fuel\":100,\"price\":300000,\"category\":\"sport
+\"},{\"index\":35,\"key\":\"Casco\",\"model\":\"Casco\",\"name\":\"Lampadati\",\"img\":\"casco\",\"desc\":\"Классиче
+ский спортивный автомобиль, подходит для настоящих ценителей классики.\",\"seats\":2,\"acceleration\":5.8,\"maxSpeed
+\":0,\"fuel\":100,\"price\":100000,\"category\":\"classic\"},{\"index\":36,\"key\":\"Bifta\",\"model\":\"Bifta\",\"n
+ame\":\"BF\",\"img\":\"bifta\",\"desc\":\"Песчанынй багги, очень хорошо подходит под пляжные вечеринки. Обладает хор
+ошим ускорением и управляемостью.\",\"seats\":2,\"acceleration\":6.3,\"maxSpeed\":0,\"fuel\":100,\"price\":100000,\"
+category\":\"economy\"},{\"index\":37,\"key\":\"Cogcabrio\",\"model\":\"Cognoscenti Cabrio\",\"name\":\"Enus\",\"img
+\":\"cogcabrio\",\"desc\":\"Двухдверное купе-кабриолет, является автомобилем премиум класса, а так же, как понятно и
+з описания, обладает съемной крышей.\",\"seats\":2,\"acceleration\":6.8,\"maxSpeed\":0,\"fuel\":100,\"price\":100000
+,\"category\":\"economy\"},{\"index\":38,\"key\":\"Dominator2\",\"model\":\"Dominator Pisswasser\",\"name\":\"Vapid\
+",\"img\":\"dominator2\",\"desc\":\"Двухдверный гоночный маслкар, отличается от своей первой версии улучшенными хара
+ктеристиками а также уникальным винилом. \",\"seats\":2,\"acceleration\":4.7,\"maxSpeed\":0,\"fuel\":100,\"price\":2
+00000,\"category\":\"sport\"},{\"index\":39,\"key\":\"Nightshade\",\"model\":\"Nightshade\",\"name\":\"Imponte\",\"i
+mg\":\"nightshade\",\"desc\":\"Мощный двухдверный маслкар, обладает хорошим ускорением, а также неплохой для своего
+класса максимальной скоростью.\",\"seats\":2,\"acceleration\":7.8,\"maxSpeed\":0,\"fuel\":100,\"price\":50000,\"cate
+gory\":\"muscle\"},{\"index\":40,\"key\":\"Contender\",\"model\":\"Contender\",\"name\":\"Vapid\",\"img\":\"contende
+r\",\"desc\":\"Спортивный внедорожник, имеет неплохую максимальную скорость, а также хорошую проходимость по бездоро
+жью.\",\"seats\":4,\"acceleration\":5.9,\"maxSpeed\":0,\"fuel\":100,\"price\":120000,\"category\":\"muscle\"},{\"ind
+ex\":41,\"key\":\"Cog55\",\"model\":\"Cognoscenti 55\",\"name\":\"Enus\",\"img\":\"cog55\",\"desc\":\"Роскошный четы
+рёхдверный седан, данный автомобиль показывает ваш достаток и престиж.\",\"seats\":4,\"acceleration\":6.8,\"maxSpeed
+\":0,\"fuel\":100,\"price\":120000,\"category\":\"economy\"},{\"index\":42,\"key\":\"Cognoscenti\",\"model\":\"Cogno
+scenti\",\"name\":\"Enus\",\"img\":\"cognoscenti\",\"desc\":\"Престижный четырёхдверный седан, подходит для поездки
+на деловые встречи и другие официальные мероприятия.\",\"seats\":4,\"acceleration\":7.4,\"maxSpeed\":0,\"fuel\":100,
+\"price\":60000,\"category\":\"economy\"},{\"index\":43,\"key\":\"Alpha\",\"model\":\"Alpha\",\"name\":\"Albany\",\"
+img\":\"alpha\",\"desc\":\"Спортивное двухдверное купе, подходит для людей, которые любят стиль и простоту в автомоб
+иле.\",\"seats\":2,\"acceleration\":5.5,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"muscle\"},{\"ind
+ex\":44,\"key\":\"Furoregt\",\"model\":\"Furore GT\",\"name\":\"Lampadati\",\"img\":\"furoregt\",\"desc\":\"Двухдвер
+ный спортивный автомобиль, имеет красивый внешний вид, а также приличную скорость на дороге.\",\"seats\":2,\"acceler
+ation\":5.6,\"maxSpeed\":0,\"fuel\":100,\"price\":100000,\"category\":\"economy\"},{\"index\":45,\"key\":\"Lynx\",\"
+model\":\"Lynx\",\"name\":\"Ocelot\",\"img\":\"lynx\",\"desc\":\"Двухдверное спортивное купе, обладает средними хара
+ктеристиками для своего класса, не очень легок в управлении. \",\"seats\":2,\"acceleration\":5.4,\"maxSpeed\":0,\"fu
+el\":100,\"price\":300000,\"category\":\"sedan\"},{\"index\":46,\"key\":\"Pariah\",\"model\":\"Pariah\",\"name\":\"O
+celot\",\"img\":\"pariah\",\"desc\":\"Любимый многими спортивный двухдверный автомобиль, имеет красивый внешний вид
+и хорошую максимальную скорость.\",\"seats\":2,\"acceleration\":5.4,\"maxSpeed\":0,\"fuel\":100,\"price\":300000,\"c
+ategory\":\"sedan\"},{\"index\":47,\"key\":\"Tampa2\",\"model\":\"Tampa Drift\",\"name\":\"Declasse\",\"img\":\"tamp
+a2\",\"desc\":\"Двухдверный ширококузовный дрифткар, отлично подходит для тех, кто не любит обычную езду.\",\"seats\
+":2,\"acceleration\":4.7,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"sport\"},{\"index\":48,\"key\":
+\"Tropos\",\"model\":\"Tropos\",\"name\":\"Lampadati\",\"img\":\"tropos\",\"desc\":\"Двухдверный раллийный автомобил
+ь, не является самым лучшим автомобилем в данном классе, но отлично чувствует себя на бездорожье.\",\"seats\":2,\"ac
+celeration\":6.1,\"maxSpeed\":0,\"fuel\":100,\"price\":100000,\"category\":\"economy\"},{\"index\":49,\"key\":\"Felo
+n2\",\"model\":\"Felon GT\",\"name\":\"Lampadati\",\"img\":\"felon2\",\"desc\":\"Двухдверный премиум автомобиль, от
+своей первой версии отличается тем, что имеет съемную крышу, а также всего два посадочных места.\",\"seats\":4,\"acc
+eleration\":7.2,\"maxSpeed\":0,\"fuel\":100,\"price\":60000,\"category\":\"economy\"},{\"index\":50,\"key\":\"Sentin
+el2\",\"model\":\"Sentinel\",\"name\":\"Ubermacht\",\"img\":\"sentinel2\",\"desc\":\"Это двухдверный спортивный авто
+мобиль с типом кузова 'кабриолет', имеет красивый внешний вид, а так же небольшую цену.\",\"seats\":2,\"acceleration
+\":8.5,\"maxSpeed\":0,\"fuel\":100,\"price\":50000,\"category\":\"economy\"},{\"index\":51,\"key\":\"Zion2\",\"model
+\":\"Zion Cabrio\",\"name\":\"Ubermacht\",\"img\":\"zion2\",\"desc\":\"Двухдверное купе, в отличии от своей первой в
+ерсии, имеет откидную крышу и небольшие изменения по внешнему виду.\",\"seats\":2,\"acceleration\":7.4,\"maxSpeed\":
+0,\"fuel\":100,\"price\":50000,\"category\":\"economy\"},{\"index\":52,\"key\":\"Fusilade\",\"model\":\"Fusilade\",\
+"name\":\"Schyster\",\"img\":\"fusilade\",\"desc\":\"Двухдверный спортивный автомобиль, обладает хорошими характерис
+тиками для автомобиля своего класса. \",\"seats\":2,\"acceleration\":6,\"maxSpeed\":0,\"fuel\":100,\"price\":100000,
+\"category\":\"economy\"},{\"index\":53,\"key\":\"Penumbra\",\"model\":\"Penumbra\",\"name\":\"Maibatsu\",\"img\":\"
+penumbra\",\"desc\":\"Двухдверное спорт-купе, пусть и красивое, но не обладает такими выдающимися характеристиками,
+как остальные автомобили из данного класса.\",\"seats\":2,\"acceleration\":8.6,\"maxSpeed\":0,\"fuel\":100,\"price\"
+:50000,\"category\":\"economy\"},{\"index\":54,\"key\":\"Rapidgt\",\"model\":\"Rapid GT\",\"name\":\"Dewbauchee\",\"
+img\":\"rapidgt\",\"desc\":\"Двухместное купе премиум класса, имеет достойную динамику разгона, а так же отличается
+от других хорошей управляемостью.\",\"seats\":2,\"acceleration\":4.6,\"maxSpeed\":0,\"fuel\":100,\"price\":300000,\"
+category\":\"classic\"},{\"index\":55,\"key\":\"Rapidgt2\",\"model\":\"Rapid GT Cabrio\",\"name\":\"Dewbauchee\",\"i
+mg\":\"rapidgt2\",\"desc\":\"Полностью схожий автомобиль со своей первой версией, но имеет складную крышу, благодаря
+ чему вы сможете прокатиться по городу на большой скорости, наслаждаясь солнцем и свежим воздухом.\",\"seats\":2,\"a
+cceleration\":5,\"maxSpeed\":0,\"fuel\":100,\"price\":300000,\"category\":\"classic\"},{\"index\":56,\"key\":\"Schaf
+ter3\",\"model\":\"Schafter V12\",\"name\":\"Benefactor\",\"img\":\"schafter3\",\"desc\":\"Автомобиль премиум класса
+, подходит для поездок на официальные встречи, а так же для перевозки важных людей.\",\"seats\":4,\"acceleration\":5
+.5,\"maxSpeed\":0,\"fuel\":100,\"price\":240000,\"category\":\"sedan\"},{\"index\":57,\"key\":\"Sentinel3\",\"model\
+":\"Sentinel Classic\",\"name\":\"Ubermacht\",\"img\":\"sentinel3\",\"desc\":\"Классическое спортивное купе, подходи
+т для гонок между автомобилями такого же класса как и у данной модели, имеет довольно хорошую скорость и разгон для
+классического автомобиля. \",\"seats\":2,\"acceleration\":5.3,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"categor
+y\":\"sedan\"},{\"index\":58,\"key\":\"Voltic\",\"model\":\"Voltic\",\"name\":\"Coil\",\"img\":\"voltic\",\"desc\":\
+"Компактный двухдверный родстер, имеет электрический двигатель, благодаря чему у данного автомобиля довольно быстрое
+ ускорение.\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\
+"index\":59,\"key\":\"Gauntlet4\",\"model\":\"Gauntlet Hellfire\",\"name\":\"Bravado\",\"img\":\"gauntlet4\",\"desc\
+":\"Двухдверный маслкар, является современной версией автомобиля Gauntlet.\",\"seats\":2,\"acceleration\":5.2,\"maxS
+peed\":0,\"fuel\":100,\"price\":200000,\"category\":\"muscle\"},{\"index\":60,\"key\":\"Caracara2\",\"model\":\"Cara
+cara 4x4\",\"name\":\"Vapid\",\"img\":\"caracara2\",\"desc\":\"Очень огромный пикап, который пройдет по любому бездо
+рожью, размеры данного автомобиля могут напугать любого человека в штате.\",\"seats\":4,\"acceleration\":5.6,\"maxSp
+eed\":0,\"fuel\":100,\"price\":120000,\"category\":\"muscle\"},{\"index\":61,\"key\":\"Issi7\",\"model\":\"Issi Spor
+t\",\"name\":\"Weeny\",\"img\":\"issi7\",\"desc\":\"Является компактным спортивным автомобилем, отличается от других
+ версий своими характеристиками и внешним видом.\",\"seats\":2,\"acceleration\":4.3,\"maxSpeed\":0,\"fuel\":100,\"pr
+ice\":400000,\"category\":\"sport\"},{\"index\":62,\"key\":\"Schafter4\",\"model\":\"Schafter LWB\",\"name\":\"Benef
+actor\",\"img\":\"schafter4\",\"desc\":\"Четырёхдверный автомобиль премиум класса, так же как и другие версии данног
+о авто, подходит для перевозок важных людей и поездок на официальные мероприятия.\",\"seats\":4,\"acceleration\":8.5
+,\"maxSpeed\":0,\"fuel\":100,\"price\":60000,\"category\":\"economy\"},{\"index\":63,\"key\":\"Novak\",\"model\":\"N
+ovak\",\"name\":\"Lampadati\",\"img\":\"novak\",\"desc\":\"Является внедорожником премиум класса, от других внедорож
+ников он отличается своим изящным видом.\",\"seats\":4,\"acceleration\":4.9,\"maxSpeed\":0,\"fuel\":100,\"price\":24
+0000,\"category\":\"suv\"},{\"index\":64,\"key\":\"Z190\",\"model\":\"190z\",\"name\":\"Karin\",\"img\":\"z190\",\"d
+esc\":\"Классический спортивный автомобиль, среди своего класса выделяется своим необычным внешним видом, а также пр
+остотой в управлении.\",\"seats\":2,\"acceleration\":2,\"maxSpeed\":0,\"fuel\":100,\"price\":800000,\"category\":\"s
+uper\"},{\"index\":65,\"key\":\"Gb200\",\"model\":\"GB200\",\"name\":\"Vapid\",\"img\":\"gb200\",\"desc\":\"Двухдвер
+ный спортивный автомобиль, очень хорошо подходит под гонки по внедорожью или ночному городу.\",\"seats\":2,\"acceler
+ation\":4.7,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"sport\"},{\"index\":66,\"key\":\"Sultan2\",\
+"model\":\"Sultan Classic\",\"name\":\"Karin\",\"img\":\"sultan2\",\"desc\":\"Четырёхдверный классический спортивный
+ седан, данный автомобиль не сильно дешёвый, но за эту цену он имеет большой выбор визуального и внутреннего тюнинга
+.\",\"seats\":4,\"acceleration\":5.3,\"maxSpeed\":0,\"fuel\":100,\"price\":240000,\"category\":\"sedan\"},{\"index\"
+:67,\"key\":\"Rebla\",\"model\":\"Rebla GTS\",\"name\":\"Ubermacht\",\"img\":\"rebla\",\"desc\":\"Четырёхдверный пре
+миум внедорожник, выделяется среди остальных автомобилей данного класса своим внешним видом, а также хорошей управля
+емостью и скоростью.\",\"seats\":4,\"acceleration\":4.5,\"maxSpeed\":0,\"fuel\":100,\"price\":480000,\"category\":\"
+offroad\"},{\"index\":68,\"key\":\"Komoda\",\"model\":\"Komoda\",\"name\":\"Lampadati\",\"img\":\"komoda\",\"desc\":
+\"Является четырёхдверным спортивным автомобилем, имеет очень красивый внешний вид, а также большую вариацию визуаль
+ного и внутреннего тюнинга.\",\"seats\":4,\"acceleration\":4.4,\"maxSpeed\":0,\"fuel\":100,\"price\":480000,\"catego
+ry\":\"sport\"},{\"index\":69,\"key\":\"Comet2\",\"model\":\"Comet\",\"name\":\"Pfister\",\"img\":\"comet2\",\"desc\
+":\"Двухдверный спортивный автомобиль, имеет очень хорошую скорость а так же красивый внешний вид.\",\"seats\":2,\"a
+cceleration\":5.3,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"sedan\"},{\"index\":70,\"key\":\"Coque
+tte\",\"model\":\"Coquette\",\"name\":\"Invetero\",\"img\":\"coquette\",\"desc\":\"Двухдверный спорткар, данный авто
+мобиль прекрасно приспособлен для гонок, обладает отличной максимальной скоростью и хорошим разгоном.\",\"seats\":2,
+\"acceleration\":5.7,\"maxSpeed\":0,\"fuel\":100,\"price\":100000,\"category\":\"classic\"},{\"index\":71,\"key\":\"
+Ninef\",\"model\":\"9F\",\"name\":\"Obey\",\"img\":\"ninef\",\"desc\":\"Двухместный спорткар, обладает привлекательн
+ым внешним видом, данный автомобиль способен за мгновение достичь большой скорости. \",\"seats\":2,\"acceleration\":
+5,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"sport\"},{\"index\":72,\"key\":\"Ninef2\",\"model\":\"
+9F Cabrio\",\"name\":\"Obey\",\"img\":\"ninef2\",\"desc\":\"С технической стороны полностью похож на свою первую вер
+сию, различие заключается только в том, что у данной версии имеется откидывающаяся крыша.\",\"seats\":2,\"accelerati
+on\":5,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"sport\"},{\"index\":73,\"key\":\"Jester\",\"model
+\":\"Jester\",\"name\":\"Dinka\",\"img\":\"jester\",\"desc\":\"Гибридный спорткар, имеет неплохой внешний вид, а так
+ же хорошую максимальную скорость и динамику разгона.\",\"seats\":2,\"acceleration\":4.7,\"maxSpeed\":0,\"fuel\":100
+,\"price\":200000,\"category\":\"classic\"},{\"index\":74,\"key\":\"Elegy2\",\"model\":\"Elegy RH8\",\"name\":\"Anni
+s\",\"img\":\"elegy2\",\"desc\":\"Мощный двухместный спорткар, данный автомобиль является одним из самых управляемых
+.\",\"seats\":2,\"acceleration\":5.3,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"sedan\"},{\"index\"
+:75,\"key\":\"Infernus\",\"model\":\"Infernus\",\"name\":\"Pegassi\",\"img\":\"infernus\",\"desc\":\"Роскошный двухм
+естный суперкар, данный автомобиль имеет неплохой внешний вид и чем-то похож на классичекую машину.\",\"seats\":2,\"
+acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":600000,\"category\":\"super\"},{\"index\":76,\"key\":\"Carbon
+izzare\",\"model\":\"Carbonizzare\",\"name\":\"Grotti\",\"img\":\"carbonizzare\",\"desc\":\"Один из мощных спорткаро
+в, имеет неплохую максимальную скорость и динамику разгона, но сложен в управлении.\",\"seats\":2,\"acceleration\":4
+.5,\"maxSpeed\":0,\"fuel\":100,\"price\":600000,\"category\":\"super\"},{\"index\":77,\"key\":\"Dubsta2\",\"model\":
+\"Dubsta\",\"name\":\"Benefactor\",\"img\":\"dubsta2\",\"desc\":\"По сравнению с первой версией, имеет больше опций
+тюнинга в Los Santos Customs.\",\"seats\":2,\"acceleration\":10,\"maxSpeed\":0,\"fuel\":100,\"price\":50000,\"catego
+ry\":\"suv\"},{\"index\":78,\"key\":\"Baller3\",\"model\":\"Baller LE\",\"name\":\"Gallivanter\",\"img\":\"baller3\"
+,\"desc\":\"Данная версия автомобиля, обладает чуть более серьезными характеристиками, чем его первая версия.\",\"se
+ats\":4,\"acceleration\":7.3,\"maxSpeed\":0,\"fuel\":100,\"price\":60000,\"category\":\"suv\"},{\"index\":79,\"key\"
+:\"Huntley\",\"model\":\"Huntley S\",\"name\":\"Enus\",\"img\":\"huntley\",\"desc\":\"Роскошный городской джип, явля
+ется одной из самых быстрых машин в своём классе.\",\"seats\":4,\"acceleration\":7.1,\"maxSpeed\":0,\"fuel\":100,\"p
+rice\":60000,\"category\":\"suv\"},{\"index\":80,\"key\":\"Superd\",\"model\":\"Super Diamond\",\"name\":\"Enus\",\"
+img\":\"superd\",\"desc\":\"Четырёхместный седан люкс класса, является одним из самых быстрых автомобилей в своем кл
+ассе, отлично подходит под поездки на деловые встречи.\",\"seats\":4,\"acceleration\":7.6,\"maxSpeed\":0,\"fuel\":10
+0,\"price\":60000,\"category\":\"economy\"},{\"index\":81,\"key\":\"Windsor\",\"model\":\"Windsor\",\"name\":\"Enus\
+",\"img\":\"windsor\",\"desc\":\"Двухдверный купе, имеет очень хорошие характеристики для своего класса авто.\",\"se
+ats\":2,\"acceleration\":7,\"maxSpeed\":0,\"fuel\":100,\"price\":100000,\"category\":\"economy\"},{\"index\":82,\"ke
+y\":\"BestiaGTS\",\"model\":\"Bestia GTS\",\"name\":\"Grotti\",\"img\":\"bestiagts\",\"desc\":\"Двухдверный спорткар
+, обладает средними ускорением и максимальной скоростью, если сравнивать с автомобилями своего класса.\",\"seats\":2
+,\"acceleration\":4.6,\"maxSpeed\":0,\"fuel\":100,\"price\":300000,\"category\":\"sport\"},{\"index\":83,\"key\":\"B
+anshee2\",\"model\":\"Banshee 900R\",\"name\":\"Bravado\",\"img\":\"banshee2\",\"desc\":\"Данный автомобиль очень си
+льно отличается от своей первой версии. Помимо улучшенных характеристик, производители даровали ему обновленный внеш
+ний вид!\",\"seats\":2,\"acceleration\":4.7,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"sport\"},{\"
+index\":84,\"key\":\"EntityXF\",\"model\":\"Entity XF\",\"name\":\"Overflod\",\"img\":\"entityfx\",\"desc\":\"Двухдв
+ерный суперкар, имеет очень хорошую максимальную скорость и динамику ускорения, всем в штате точно понравится его не
+обычный дизайн.\",\"seats\":2,\"acceleration\":4.3,\"maxSpeed\":0,\"fuel\":100,\"price\":600000,\"category\":\"super
+\"},{\"index\":85,\"key\":\"Neon\",\"model\":\"Neon\",\"name\":\"Pfister\",\"img\":\"neon\",\"desc\":\"Мощный и комп
+актный спортивный автомобиль, имеет очень большую скорость и маленькое время разгона, за что и любим тысячами людей!
+\",\"seats\":4,\"acceleration\":2.6,\"maxSpeed\":0,\"fuel\":100,\"price\":960000,\"category\":\"super\"},{\"index\":
+86,\"key\":\"Jester2\",\"model\":\"Jester Racecar\",\"name\":\"Dinka\",\"img\":\"jester2\",\"desc\":\"Гоночная верси
+я гибридного спорткара, имеет немного улучшенные характеристики по сравнению с первой версией, а также уникальный ви
+нил.\",\"seats\":2,\"acceleration\":5,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"classic\"},{\"inde
+x\":87,\"key\":\"Turismor\",\"model\":\"Turismo R\",\"name\":\"Grotti\",\"img\":\"turismor\",\"desc\":\"Двухместный
+суперкар, обладает очень хорошей максимальной скоростью, именно на этом автомобиле вы сможете посоревноваться почти
+на трассе с кем угодно.\",\"seats\":2,\"acceleration\":4.6,\"maxSpeed\":0,\"fuel\":100,\"price\":300000,\"category\"
+:\"classic\"},{\"index\":88,\"key\":\"Penetrator\",\"model\":\"Penetrator\",\"name\":\"Ocelot\",\"img\":\"penetrator
+\",\"desc\":\"Двухместный спортивный автомобиль, обладает очень хорошей манёвренностью на дорогах.\",\"seats\":2,\"a
+cceleration\":4.6,\"maxSpeed\":0,\"fuel\":100,\"price\":300000,\"category\":\"sport\"},{\"index\":89,\"key\":\"Omnis
+\",\"model\":\"Omnis\",\"name\":\"Obey\",\"img\":\"omnis\",\"desc\":\"Двухместный раллийный автомобиль, данный автом
+обиль отлично чувствует себя на бездорожье, а так же имеет отличную управляемость.\",\"seats\":2,\"acceleration\":4.
+5,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":90,\"key\":\"Reaper\",\"model\":\"
+Reaper\",\"name\":\"Pegassi\",\"img\":\"reaper\",\"desc\":\"Роскошный двухместный суперкар, имеет великолепную динам
+ику ускорения и неплохую управляемость.\",\"seats\":2,\"acceleration\":4.5,\"maxSpeed\":0,\"fuel\":100,\"price\":600
+000,\"category\":\"super\"},{\"index\":91,\"key\":\"Italigtb\",\"model\":\"Itali GTB\",\"name\":\"Progen\",\"img\":\
+"italigtb\",\"desc\":\"Двухместный спортивный автомобиль, отличается от другой своей версии внешним видом и чуть изм
+енёнными характеристиками.\",\"seats\":2,\"acceleration\":4.3,\"maxSpeed\":0,\"fuel\":100,\"price\":600000,\"categor
+y\":\"super\"},{\"index\":92,\"key\":\"Xa21\",\"model\":\"XA-21\",\"name\":\"Ocelot\",\"img\":\"xa21\",\"desc\":\"Дв
+ухместный гибридный суперкар, имеет неплохой двигатель, лёгок и приятен в управлении.\",\"seats\":2,\"acceleration\"
+:4.1,\"maxSpeed\":0,\"fuel\":100,\"price\":600000,\"category\":\"super\"},{\"index\":93,\"key\":\"Osiris\",\"model\"
+:\"Osiris\",\"name\":\"Pegassi\",\"img\":\"osiris\",\"desc\":\"Двухместный суперкар, является одним из лучших для го
+нок по ночному городу, имеет отличную скорость и хорошую тормозную систему.\",\"seats\":2,\"acceleration\":4,\"maxSp
+eed\":0,\"fuel\":100,\"price\":600000,\"category\":\"super\"},{\"index\":94,\"key\":\"Nero\",\"model\":\"Nero\",\"na
+me\":\"Truffade\",\"img\":\"nero\",\"desc\":\"Двухместный гиперкар, внешне данный автомобиль выглядит необычно, а вн
+утри него вы сможете найти отличную начинку, которая поможет вам в уличных гонках ;)\",\"seats\":2,\"acceleration\":
+4.5,\"maxSpeed\":0,\"fuel\":100,\"price\":600000,\"category\":\"super\"},{\"index\":95,\"key\":\"Zentorno\",\"model\
+":\"Zentorno\",\"name\":\"Pegassi\",\"img\":\"zentorno\",\"desc\":\"Двухместный суперкар, является одной из самых мо
+щных и роскошных машин, имеет неплохую управляемость.\",\"seats\":2,\"acceleration\":3.7,\"maxSpeed\":0,\"fuel\":100
+,\"price\":600000,\"category\":\"super\"},{\"index\":96,\"key\":\"Infernus2\",\"model\":\"Infernus Classic\",\"name\
+":\"Pegassi\",\"img\":\"infernus2\",\"desc\":\"Представляет из себя двухместный спортивный автомобиль, является клас
+сической версией первого Infernus.\",\"seats\":2,\"acceleration\":5.1,\"maxSpeed\":0,\"fuel\":100,\"price\":300000,\
+"category\":\"classic\"},{\"index\":97,\"key\":\"Cheetah2\",\"model\":\"Cheetah Classic\",\"name\":\"Grotti\",\"img\
+":\"cheetah2\",\"desc\":\"Двухместный спорткар, является классической версией первого Cheetah.\",\"seats\":2,\"accel
+eration\":5.4,\"maxSpeed\":0,\"fuel\":100,\"price\":300000,\"category\":\"classic\"},{\"index\":98,\"key\":\"Feltzer
+3\",\"model\":\"Stirling GT\",\"name\":\"Benefactor\",\"img\":\"feltzer3\",\"desc\":\"Является представителем спорти
+вной классики, имеет два посадочных места, а так же необычный внешний вид.\",\"seats\":2,\"acceleration\":6,\"maxSpe
+ed\":0,\"fuel\":100,\"price\":100000,\"category\":\"classic\"},{\"index\":99,\"key\":\"Mamba\",\"model\":\"Mamba\",\
+"name\":\"Declasse\",\"img\":\"mamba\",\"desc\":\"Двухместная спортивная классика, не смотря на внешний вид, имеет х
+ороший двигатель и не очень чувствительные тормоза.\",\"seats\":2,\"acceleration\":6.2,\"maxSpeed\":0,\"fuel\":100,\
+"price\":100000,\"category\":\"muscle\"},{\"index\":100,\"key\":\"Monroe\",\"model\":\"Monroe\",\"name\":\"Pegassi\"
+,\"img\":\"monroe\",\"desc\":\"Классический двухместный спорткар, является одним из самых быстрых классических спорт
+каров в штате.\",\"seats\":2,\"acceleration\":6.5,\"maxSpeed\":0,\"fuel\":100,\"price\":150000,\"category\":\"classi
+c\"},{\"index\":101,\"key\":\"Rapidgt3\",\"model\":\"Rapid GT Classic\",\"name\":\"Dewbauchee\",\"img\":\"rapidgt3\"
+,\"desc\":\"Двухдверный классический спортивный автомобиль, имеет симпатичный внешний вид, а также неплохую управляе
+мость. \",\"seats\":2,\"acceleration\":5.8,\"maxSpeed\":0,\"fuel\":100,\"price\":150000,\"category\":\"classic\"},{\
+"index\":102,\"key\":\"Swinger\",\"model\":\"Swinger\",\"name\":\"Ocelot\",\"img\":\"swinger\",\"desc\":\"Спортивный
+ двухместный автомобиль, очень компактный и быстрый, имеет открытый верх, благодаря чему получится прочувствовать вс
+ю его скорость.\",\"seats\":2,\"acceleration\":5.5,\"maxSpeed\":0,\"fuel\":100,\"price\":300000,\"category\":\"class
+ic\"},{\"index\":103,\"key\":\"Torero\",\"model\":\"Torero\",\"name\":\"Pegassi\",\"img\":\"torero\",\"desc\":\"Клас
+сический спортивный автомобиль, имеет очень необычный внешний вид, производительность данного автомобиля стоит в ряд
+у с другими классическими споткарами.\",\"seats\":2,\"acceleration\":5.5,\"maxSpeed\":0,\"fuel\":100,\"price\":30000
+0,\"category\":\"classic\"},{\"index\":104,\"key\":\"Turismo2\",\"model\":\"Turismo Classic\",\"name\":\"Grotti\",\"
+img\":\"turismo2\",\"desc\":\"Классическая версия обычного Turismo, имеет более аэродинамический и легкий кузов, бла
+годаря чему данный автомобиль получает дополнительные бонусы к ускорению. \",\"seats\":2,\"acceleration\":5.1,\"maxS
+peed\":0,\"fuel\":100,\"price\":300000,\"category\":\"classic\"},{\"index\":105,\"key\":\"Viseris\",\"model\":\"Vise
+ris\",\"name\":\"Lampadati\",\"img\":\"viseris\",\"desc\":\"Один из представителей спортивной классики, данный автом
+обиль может подойти как просто для езды по городу, так и для гоночных соревнований. Имеет хорошую управляемость.\",\
+"seats\":2,\"acceleration\":6.1,\"maxSpeed\":0,\"fuel\":100,\"price\":100000,\"category\":\"classic\"},{\"index\":10
+6,\"key\":\"Coquette3\",\"model\":\"Coquette BlackFin\",\"name\":\"Invetero\",\"img\":\"coquette3\",\"desc\":\"Являе
+тся одним из лучших автомобилей в своем классе, у него очень хорошее ускорение, а также высокая максимальная скорост
+ь.\",\"seats\":2,\"acceleration\":6.3,\"maxSpeed\":0,\"fuel\":100,\"price\":100000,\"category\":\"classic\"},{\"inde
+x\":107,\"key\":\"Dubsta3\",\"model\":\"Dubsta 6x6\",\"name\":\"Benefactor\",\"img\":\"dubsta3\",\"desc\":\"Четырёхд
+верный вездеход, имеет хорошую максимальную скорость и ускорение, однако управляемость данного автомобиля оставляет
+желать лучшего.\",\"seats\":4,\"acceleration\":6.3,\"maxSpeed\":0,\"fuel\":100,\"price\":120000,\"category\":\"suv\"
+},{\"index\":108,\"key\":\"Comet3\",\"model\":\"Comet Retro Custom\",\"name\":\"Pfister\",\"img\":\"comet3\",\"desc\
+":\"Отличается от своей первой версии внешним видом и уникальными дисками, в технической части данные автомобили пох
+ожи.\",\"seats\":2,\"acceleration\":5,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"sport\"},{\"index\
+":109,\"key\":\"Khamelion\",\"model\":\"Khamelion\",\"name\":\"Hijak\",\"img\":\"khamelion\",\"desc\":\"Гибридный дв
+ухместный спортивный автомобиль, оснащен неплохим двигателем, управляется... неплохо! \",\"seats\":2,\"acceleration\
+":4.8,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"sport\"},{\"index\":110,\"key\":\"Seven70\",\"mode
+l\":\"Seven-70\",\"name\":\"Dewbauchee\",\"img\":\"seven70\",\"desc\":\"Роскошный двухместный спортивный автомобиль,
+ обладает отличными характеристиками, которые лишь немного уступают другим спорткарам. Пойдёт.\",\"seats\":2,\"accel
+eration\":5.2,\"maxSpeed\":0,\"fuel\":100,\"price\":300000,\"category\":\"sedan\"},{\"index\":111,\"key\":\"Specter\
+",\"model\":\"Specter\",\"name\":\"Dewbauchee\",\"img\":\"specter\",\"desc\":\"Двухместный спортивный автомобиль, им
+еет неплохой разгон и хорошую управляемость.\",\"seats\":2,\"acceleration\":5.6,\"maxSpeed\":0,\"fuel\":100,\"price\
+":150000,\"category\":\"sedan\"},{\"index\":112,\"key\":\"Specter2\",\"model\":\"Specter Custom\",\"name\":\"Dewbauc
+hee\",\"img\":\"specter2\",\"desc\":\"Схож со своей первой версией, но имеет уникальный цвет дисков и окраску.\",\"s
+eats\":2,\"acceleration\":5.2,\"maxSpeed\":0,\"fuel\":100,\"price\":300000,\"category\":\"sedan\"},{\"index\":113,\"
+key\":\"Verlierer2\",\"model\":\"Verlierer\",\"name\":\"Bravado\",\"img\":\"verlierer2\",\"desc\":\"Мощный двухместн
+ый спортивный автомобиль, имеет довольно неплохую максимальную скорость и хорошее ускорение.\",\"seats\":2,\"acceler
+ation\":5.1,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"muscle\"},{\"index\":114,\"key\":\"Adder\",\
+"model\":\"Adder\",\"name\":\"Truffade\",\"img\":\"adder\",\"desc\":\"Двухместный суперкар, является одним из самых
+быстрых автомобилей в своём классе, благодаря полному приводу данный автомобиль имеет хорошую управляемость и чувств
+ительность на дороге. \",\"seats\":2,\"acceleration\":5.2,\"maxSpeed\":0,\"fuel\":100,\"price\":300000,\"category\":
+\"sedan\"},{\"index\":115,\"key\":\"Bullet\",\"model\":\"Bullet\",\"name\":\"Vapid\",\"img\":\"bullet\",\"desc\":\"Д
+вухместный суперкар, на фоне с остальными суперкарами особо не выделяется. \",\"seats\":2,\"acceleration\":6,\"maxSp
+eed\":0,\"fuel\":100,\"price\":100000,\"category\":\"muscle\"},{\"index\":116,\"key\":\"Cheetah\",\"model\":\"Cheeta
+h\",\"name\":\"Grotti\",\"img\":\"cheetah\",\"desc\":\"Роскошный двухместный суперкар, является одной из самых быстр
+ых машин, разъезжая на нём, вы сможете почувствовать себя королём на ночных дорогах.\",\"seats\":2,\"acceleration\":
+4.9,\"maxSpeed\":0,\"fuel\":100,\"price\":300000,\"category\":\"classic\"},{\"index\":117,\"key\":\"Cyclone\",\"mode
+l\":\"Cyclone\",\"name\":\"Coil\",\"img\":\"cyclone\",\"desc\":\"Двухместный электрический суперкар, данный электром
+обиль способен развивать такую скорость, на которую не способны другие автомобили данной категории.\",\"seats\":2,\"
+acceleration\":2.6,\"maxSpeed\":0,\"fuel\":100,\"price\":800000,\"category\":\"super\"},{\"index\":118,\"key\":\"Fmj
+\",\"model\":\"FMJ\",\"name\":\"Vapid\",\"img\":\"fmj\",\"desc\":\"Двухместный суперкар, данный автомобиль имеет отл
+ичную управляемость, прекрасное сцепление с дорогой, а так же высокую максимальную скорость.\",\"seats\":2,\"acceler
+ation\":4.3,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":119,\"key\":\"Pfister811
+\",\"model\":\"811\",\"name\":\"Pfister\",\"img\":\"pfister811\",\"desc\":\"Мощный двухместный суперкар, общие харак
+теристики данного автомобиля весьма не плохи, также он имеет хорошую динамику ускорения.\",\"seats\":2,\"acceleratio
+n\":3.7,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":120,\"key\":\"Sc1\",\"model\
+":\"SC1\",\"name\":\"Ubermacht\",\"img\":\"sc1\",\"desc\":\"Двухместный суперкар, имеет необычный внешний вид, а так
+ же неплохие характеристики.\",\"seats\":2,\"acceleration\":5,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"categor
+y\":\"sport\"},{\"index\":121,\"key\":\"T20\",\"model\":\"T20\",\"name\":\"Progen\",\"img\":\"t20\",\"desc\":\"Двухм
+естный суперкар, является одним из лучших в своей категории, а так же обладает отличными характеристиками и хорошей
+управляемостью.\",\"seats\":2,\"acceleration\":3.3,\"maxSpeed\":0,\"fuel\":100,\"price\":1200000,\"category\":\"supe
+r\"},{\"index\":122,\"key\":\"Tempesta\",\"model\":\"Tempesta\",\"name\":\"Pegassi\",\"img\":\"tempesta\",\"desc\":\
+"Двухместный суперкар, данный автомобиль отлично подойдет для гонок по ночному городу.\",\"seats\":2,\"acceleration\
+":4.1,\"maxSpeed\":0,\"fuel\":100,\"price\":600000,\"category\":\"super\"},{\"index\":123,\"key\":\"Vacca\",\"model\
+":\"Vacca\",\"name\":\"Pegassi\",\"img\":\"vacca\",\"desc\":\"Двухместный суперкар, если вы опытный водитель, то вы
+точно найдете применение данному автомобилю, ведь он обладает неплохими характеристиками.\",\"seats\":2,\"accelerati
+on\":5.6,\"maxSpeed\":0,\"fuel\":100,\"price\":150000,\"category\":\"sedan\"},{\"index\":124,\"key\":\"Vagner\",\"mo
+del\":\"Vagner\",\"name\":\"Dewbauchee\",\"img\":\"vagner\",\"desc\":\"Двухместный гиперкар, является одним из самых
+ быстрых автомобилей и имеет необычный внешний вид.\",\"seats\":2,\"acceleration\":3.1,\"maxSpeed\":0,\"fuel\":100,\
+"price\":1200000,\"category\":\"super\"},{\"index\":125,\"key\":\"Visione\",\"model\":\"Visione\",\"name\":\"Grotti\
+",\"img\":\"visione\",\"desc\":\"Двухместный суперкар, имеет необычный внешний вид и неплохие характеристики.\",\"se
+ats\":2,\"acceleration\":4.1,\"maxSpeed\":0,\"fuel\":100,\"price\":600000,\"category\":\"super\"},{\"index\":126,\"k
+ey\":\"Baller4\",\"model\":\"Baller LE LWB\",\"name\":\"Gallivanter\",\"img\":\"baller4\",\"desc\":\"Данный четырёхд
+верный роскошный внедорожник, имеет схожий внешний вид со своими другими версиями и немного улучшенные характеристик
+и. \",\"seats\":4,\"acceleration\":7.3,\"maxSpeed\":0,\"fuel\":100,\"price\":60000,\"category\":\"suv\"},{\"index\":
+127,\"key\":\"Jester3\",\"model\":\"Jester Classic\",\"name\":\"Dinka\",\"img\":\"jester3\",\"desc\":\"Классический
+двухместный спортивный автомобиль, обладает довольно неплохими характеристиками, а так же отлично подходит для разли
+чных спортивных состязаний.\",\"seats\":2,\"acceleration\":5.3,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"catego
+ry\":\"classic\"},{\"index\":128,\"key\":\"Coquette2\",\"model\":\"Coquette Classic\",\"name\":\"Invetero\",\"img\":
+\"coquette2\",\"desc\":\"Двухместный классический спортивный автомобиль, управляемость оставляет желать лучшего, но
+его корпус выделяется великолепной прочностью.\",\"seats\":2,\"acceleration\":5.4,\"maxSpeed\":0,\"fuel\":100,\"pric
+e\":200000,\"category\":\"classic\"},{\"index\":129,\"key\":\"Gt500\",\"model\":\"GT500\",\"name\":\"Grotti\",\"img\
+":\"gt500\",\"desc\":\"Классический спортивный автомобиль, оснащен довольно мощным двигателем, благодаря чему способ
+ен развивать высокую максимальную скорость.\",\"seats\":2,\"acceleration\":6.5,\"maxSpeed\":0,\"fuel\":100,\"price\"
+:150000,\"category\":\"classic\"},{\"index\":130,\"key\":\"Stinger\",\"model\":\"Stinger\",\"name\":\"Grotti\",\"img
+\":\"stinger\",\"desc\":\"Двухместный классический спортивный автомобиль, обладает отличной максимальной скоростью и
+ ускорением.\",\"seats\":2,\"acceleration\":7.3,\"maxSpeed\":0,\"fuel\":100,\"price\":75000,\"category\":\"classic\"
+},{\"index\":131,\"key\":\"Stingergt\",\"model\":\"Stingergt\",\"name\":\"Stinger GT\",\"img\":\"stingergt\",\"desc\
+":\"Классический двухместный спортивный автомобиль, разница между первой версией автомобиля видна лишь в управлении.
+\",\"seats\":2,\"acceleration\":7.3,\"maxSpeed\":0,\"fuel\":100,\"price\":50000,\"category\":\"classic\"},{\"index\"
+:132,\"key\":\"Windsor2\",\"model\":\"Windsor Drop\",\"name\":\"Enus\",\"img\":\"windsor2\",\"desc\":\"Роскошный чет
+ырёхместный кабриолет, обладает великолепной максимальной скоростью и ускорением.\",\"seats\":4,\"acceleration\":7.3
+,\"maxSpeed\":0,\"fuel\":100,\"price\":60000,\"category\":\"economy\"},{\"index\":133,\"key\":\"Deviant\",\"model\":
+\"Deviant\",\"name\":\"Schyster\",\"img\":\"deviant\",\"desc\":\"Роскошный двухместный маслкар, обладает необычным в
+нешним видом и неплохими характеристиками для автомобиля своей категории.\",\"seats\":2,\"acceleration\":7.8,\"maxSp
+eed\":0,\"fuel\":100,\"price\":50000,\"category\":\"economy\"},{\"index\":134,\"key\":\"Dominator3\",\"model\":\"Dom
+inator GTX\",\"name\":\"Vapid\",\"img\":\"dominator3\",\"desc\":\"Двухместный современный маслкар, вполне современна
+я машина, оснащённая всеми необходимыми системами.\",\"seats\":2,\"acceleration\":6.8,\"maxSpeed\":0,\"fuel\":100,\"
+price\":100000,\"category\":\"muscle\"},{\"index\":135,\"key\":\"Toros\",\"model\":\"Toros\",\"name\":\"Pegassi\",\"
+img\":\"toros\",\"desc\":\"Роскошный внедорожник, обладает очень красивым дизайном и превосходными характеристиками
+на дороге. Ррр!\",\"seats\":4,\"acceleration\":4.8,\"maxSpeed\":0,\"fuel\":100,\"price\":360000,\"category\":\"offro
+ad\"},{\"index\":136,\"key\":\"Italigto\",\"model\":\"Itali GTO\",\"name\":\"Grotti\",\"img\":\"italigto\",\"desc\":
+\"Двухместный спортивный автомобиль, обладает очень хорошим ускорением, а так же хорошей максимальной скоростью и то
+рможением.\",\"seats\":2,\"acceleration\":3.6,\"maxSpeed\":0,\"fuel\":100,\"price\":600000,\"category\":\"super\"},{
+\"index\":137,\"key\":\"Jugular\",\"model\":\"Jugular\",\"name\":\"Ocelot\",\"img\":\"jugular\",\"desc\":\"Четырёхме
+стный спортивный автомобиль, имеет неплохой внешний вид и хорошие характеристики для езды.\",\"seats\":4,\"accelerat
+ion\":3.6,\"maxSpeed\":0,\"fuel\":100,\"price\":720000,\"category\":\"super\"},{\"index\":138,\"key\":\"Locust\",\"m
+odel\":\"Locust\",\"name\":\"Ocelot\",\"img\":\"locust\",\"desc\":\"Данный двухместный спортивный автомобиль выделяе
+тся среди остальных своим открытым верхом, он отлично подойдет для гонок по ночному городу.\",\"seats\":2,\"accelera
+tion\":4.6,\"maxSpeed\":0,\"fuel\":100,\"price\":300000,\"category\":\"sport\"},{\"index\":139,\"key\":\"Neo\",\"mod
+el\":\"Neo\",\"name\":\"Vysser\",\"img\":\"neo\",\"desc\":\"Двухместный спортивный автомобиль, выполненный в необычн
+ом дизайне. Имеет неплохие характеристики.\",\"seats\":2,\"acceleration\":3.6,\"maxSpeed\":0,\"fuel\":100,\"price\":
+400000,\"category\":\"sport\"},{\"index\":140,\"key\":\"Paragon\",\"model\":\"Paragon R\",\"name\":\"Enus\",\"img\":
+\"paragon\",\"desc\":\"Двухместный спортивный автомобиль люкс класса, имеет конструкцию, аналогичную кабриолету Cogn
+oscenti.\",\"seats\":2,\"acceleration\":4.4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"
+index\":141,\"key\":\"Schlagen\",\"model\":\"Schlagen GT\",\"name\":\"Benefactor\",\"img\":\"schlagen\",\"desc\":\"Д
+вухместный спортивный автомобиль, имеет очень красивый внешний вид и неплохую производительность на дороге.\",\"seat
+s\":2,\"acceleration\":4.6,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"sport\"},{\"index\":142,\"key
+\":\"Thrax\",\"model\":\"Thrax\",\"name\":\"Truffade\",\"img\":\"thrax\",\"desc\":\"Двухместный гиперкар, имеет очен
+ь вызывающий внешний вид и безупречное сцепление с дорогой, а так же выделяется невероятным ускорением и максимально
+й скоростью. Раньше он стоял в казино :)\",\"seats\":2,\"acceleration\":4.5,\"maxSpeed\":0,\"fuel\":100,\"price\":60
+0000,\"category\":\"super\"},{\"index\":143,\"key\":\"Drafter\",\"model\":\"8F Drafter\",\"name\":\"Obey\",\"img\":\
+"drafter\",\"desc\":\"Cпортивное двухместное купе, имеет неплохие характеристики и интересный внешний вид.\",\"seats
+\":2,\"acceleration\":4.6,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"sport\"},{\"index\":144,\"key\
+":\"Emerus\",\"model\":\"Emerus\",\"name\":\"Progen\",\"img\":\"emerus\",\"desc\":\"Двухместный гиперкар, имеет необ
+ычный внешний вид и хорошие ездовые характеристики.\",\"seats\":2,\"acceleration\":4.4,\"maxSpeed\":0,\"fuel\":100,\
+"price\":600000,\"category\":\"super\"},{\"index\":145,\"key\":\"Zorrusso\",\"model\":\"Zorrusso\",\"name\":\"Pegass
+i\",\"img\":\"zorrusso\",\"desc\":\"Данный автомобиль является двухместным гиперкаром. Как и все автомобили от данно
+го производителя, он имеет очень необычный внешний вид.\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100
+,\"price\":600000,\"category\":\"super\"},{\"index\":146,\"key\":\"Comet5\",\"model\":\"Comet SR\",\"name\":\"Pfiste
+r\",\"img\":\"comet5\",\"desc\":\"Модифицированный вариант обычного Comet, от оригинальной машины отличается уникаль
+ными фарами и обновлённым кузовом. \",\"seats\":2,\"acceleration\":3.9,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,
+\"category\":\"sport\"},{\"index\":147,\"key\":\"Furia\",\"model\":\"Furia\",\"name\":\"Grotti\",\"img\":\"furia\",\
+"desc\":\"Двухместный суперкар, имеет функциональный аэродинамический спойлер, а также неплохую максимальную скорост
+ь. \",\"seats\":2,\"acceleration\":3.4,\"maxSpeed\":0,\"fuel\":100,\"price\":1200000,\"category\":\"super\"},{\"inde
+x\":148,\"key\":\"Taipan\",\"model\":\"Taipan\",\"name\":\"\\tCheval\",\"img\":\"taipan\",\"desc\":\"Двухместный суп
+еркар, обладает средними характеристиками в плане производительности в своем классе, но при этом способен уверенно ч
+увствовать себя на дороге. \",\"seats\":2,\"acceleration\":4.8,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"catego
+ry\":\"sport\"},{\"index\":149,\"key\":\"Entity2\",\"model\":\"Entity XXR\",\"name\":\"Overflod\",\"img\":\"entity2\
+",\"desc\":\"Двухместный суперкар, если вам нужен по-настоящему быстрый и надежный автомобиль, то Entity2 создан спе
+циально для вас.\",\"seats\":2,\"acceleration\":4.2,\"maxSpeed\":0,\"fuel\":100,\"price\":600000,\"category\":\"supe
+r\"},{\"index\":150,\"key\":\"Imorgon\",\"model\":\"Imorgon\",\"name\":\"Overflod\",\"img\":\"imorgon\",\"desc\":\"Д
+вухместный электрический спортивный автомобиль, обладает очень высокой скоростью разона и неплохой максимальной скор
+остью, а так же пачку крутых винилов в тюнинге.\",\"seats\":2,\"acceleration\":3,\"maxSpeed\":0,\"fuel\":100,\"price
+\":1200000,\"category\":\"super\"},{\"index\":151,\"key\":\"Caddy\",\"model\":\"Caddy\",\"name\":\"Nagasaki\",\"img\
+":\"caddy\",\"desc\":\"Небольшая машинка, используемая для передвижения по гольф-полям\",\"seats\":2,\"acceleration\
+":17.5,\"maxSpeed\":0,\"fuel\":100,\"price\":50000,\"category\":\"economy\"},{\"index\":152,\"key\":\"Romero\",\"mod
+el\":\"Romero Hearse\",\"name\":\"Chariot\",\"img\":\"romero\",\"desc\":\"Четырёхдверный катафалк, имеет очень вмест
+ительный багажник.\",\"seats\":4,\"acceleration\":15.2,\"maxSpeed\":0,\"fuel\":100,\"price\":60000,\"category\":\"ec
+onomy\"},{\"index\":153,\"key\":\"Hotknife\",\"model\":\"Hotknife\",\"name\":\"Vapid\",\"img\":\"hotknife\",\"desc\"
+:\"Двухдверный хот-род с весьма неплохой управляемостью.\",\"seats\":2,\"acceleration\":6.6,\"maxSpeed\":0,\"fuel\":
+100,\"price\":100000,\"category\":\"muscle\"},{\"index\":154,\"key\":\"Ruston\",\"model\":\"Ruston\",\"name\":\"Hija
+k\",\"img\":\"ruston\",\"desc\":\"Двухдверный редкий спортивный автомобиль имеет хороший разгон и плавно управляется
+. \",\"seats\":2,\"acceleration\":4.9,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"sport\"},{\"index\
+":155,\"key\":\"Outlaw\",\"model\":\"Outlaw\",\"name\":\"Nagasaki\",\"img\":\"outlaw\",\"desc\":\"Этот спортивный ве
+здеход может проехать абсолютно по любой дороге.\",\"seats\":2,\"acceleration\":4.4,\"maxSpeed\":0,\"fuel\":100,\"pr
+ice\":400000,\"category\":\"offroad\"},{\"index\":156,\"key\":\"Stafford\",\"model\":\"Stafford\",\"name\":\"Enus\",
+\"img\":\"stafford\",\"desc\":\"Классический четырёхдверный седан, не очень хорош в плане скорости, но отлично подой
+дет для коллекции.\",\"seats\":4,\"acceleration\":11.4,\"maxSpeed\":0,\"fuel\":100,\"price\":60000,\"category\":\"cl
+assic\"},{\"index\":157,\"key\":\"Shotaro\",\"model\":\"Shotaro\",\"name\":\"Nagasaki\",\"img\":\"shotaro\",\"desc\"
+:\"Очень редкий спортивный мотоцикл выполненный в уникальном стиле, обладает отличным сцеплением с любой поверхность
+ю, что позволяет быстро стартовать. Невероятно красиво светится.\",\"seats\":1,\"acceleration\":4,\"maxSpeed\":0,\"f
+uel\":100,\"price\":400000,\"category\":\"bike\"},{\"index\":158,\"key\":\"ZType\",\"model\":\"Z-Type\",\"name\":\"T
+ruffade\",\"img\":\"ztype\",\"desc\":\"Когда это был самый быстрый автомобиль, сегодня ZType - мечта всех коллекцион
+еров.\",\"seats\":2,\"acceleration\":6.7,\"maxSpeed\":0,\"fuel\":100,\"price\":150000,\"category\":\"sedan\"},{\"ind
+ex\":159,\"key\":\"RRSVR\",\"model\":\"SVR\",\"name\":\"Gallivanter\",\"img\":\"rrsvr\",\"desc\":\"Четырёхдверный по
+лноприводный универсал, предназначен для любого типа дорог. Очень мощный и красивый.\",\"seats\":4,\"acceleration\":
+10,\"maxSpeed\":0,\"fuel\":100,\"price\":60000,\"category\":\"economy\"},{\"index\":160,\"key\":\"BmwM3\",\"model\":
+\"W3\",\"name\":\"Ubermacht\",\"img\":\"bmwm3\",\"desc\":\"Двухдверное купе с усовершенствованным укреплённым и боле
+е аэродинамическим кузовом.\",\"seats\":4,\"acceleration\":4.1,\"maxSpeed\":0,\"fuel\":100,\"price\":480000,\"catego
+ry\":\"sport\"},{\"index\":161,\"key\":\"BmwM5\",\"model\":\"W5\",\"name\":\"Ubermacht\",\"img\":\"bmwm5\",\"desc\":
+\"Четырёхдверный седан, обеспечивает уровень динамики, точности и мощности, соответствующий самым высоким стандартам
+. Можно флексить с друзьями, ведь тут аж 4 посадочных места!\",\"seats\":4,\"acceleration\":4.5,\"maxSpeed\":0,\"fue
+l\":100,\"price\":480000,\"category\":\"sport\"},{\"index\":162,\"key\":\"BmwM8\",\"model\":\"W8\",\"name\":\"Uberma
+cht\",\"img\":\"bmwm8\",\"desc\":\"Элитное двухдверное купе, его превосходный внешний вид и ходовые характеристики н
+е оставят равнодушным НИКОГО!\",\"seats\":2,\"acceleration\":4.3,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"cate
+gory\":\"sport\"},{\"index\":163,\"key\":\"MBC63S\",\"model\":\"C63S\",\"name\":\"Benefactor\",\"img\":\"mbc63s\",\"
+desc\":\"Двухдверное купе, выполненный в компактном стиле. Выглядит отпадно, едет так же. Честно.\",\"seats\":2,\"ac
+celeration\":4.5,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":164,\"key\":\"MBG63
+\",\"model\":\"G63\",\"name\":\"Benefactor\",\"img\":\"mbg63\",\"desc\":\"Четырёхдверный внедорожник с повышенной пр
+оходимостью, отлично подойдет для того, чтобы \\\"валить\\\" на нём. А ещё для деловых встреч, если вы понимаете, о
+чём я ;)\",\"seats\":4,\"acceleration\":9,\"maxSpeed\":0,\"fuel\":100,\"price\":60000,\"category\":\"economy\"},{\"i
+ndex\":165,\"key\":\"AudiR8\",\"model\":\"P8\",\"name\":\"Obey\",\"img\":\"audir8\",\"desc\":\"Полноприводный немецк
+ий спортивный автомобиль, способный быстро набрать скорость и поразить окружающих своим невероятным внешним видом.\"
+,\"seats\":2,\"acceleration\":4.6,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"sport\"},{\"index\":16
+6,\"key\":\"BmwI8\",\"model\":\"I8\",\"name\":\"Ubermacht\",\"img\":\"bmwi8\",\"desc\":\"Полноприводное двухдверное
+купе с хорошим аэродинамическим сопротивлением. Окружающие будут завидовать.\",\"seats\":2,\"acceleration\":4.6,\"ma
+xSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"sport\"},{\"index\":167,\"key\":\"cinquemila\",\"model\":\"C
+inquemila\",\"name\":\"Lampadati\",\"img\":\"cinquemila\",\"desc\":\"Мощный роскошный седан имеет больше крутящих мо
+ментов, чем его водители имеют связей с мафией\",\"seats\":4,\"acceleration\":8,\"maxSpeed\":0,\"fuel\":100,\"price\
+":60000,\"category\":\"economy\"},{\"index\":168,\"key\":\"iwagen\",\"model\":\"I-Wagen\",\"name\":\"Obey\",\"img\":
+\"iwagen\",\"desc\":\"Пришло время смотреть в будущее, но не стоит торопиться. Полностью электрический внедорожник.\
+",\"seats\":4,\"acceleration\":1,\"maxSpeed\":0,\"fuel\":100,\"price\":960000,\"category\":\"super\"},{\"index\":169
+,\"key\":\"Sugoi\",\"model\":\"Sugoi\",\"name\":\"Dinka\",\"img\":\"sugoi\",\"desc\":\"В Sugoi столько же завершенно
+сти и блеска, сколько в тщательно продуманном брачном ритуале райской птицы\",\"seats\":4,\"acceleration\":6,\"maxSp
+eed\":0,\"fuel\":100,\"price\":120000,\"category\":\"economy\"},{\"index\":170,\"key\":\"Vstr\",\"model\":\"V-STR\",
+\"name\":\"Albany\",\"img\":\"vstr\",\"desc\":\"Ищете что-нибудь дикое? Заберитесь внутрь свирепого V-STR и послушай
+те, как он рычит, обнажая характерный гриль и подстегивая конкурентов. \",\"seats\":4,\"acceleration\":8,\"maxSpeed\
+":0,\"fuel\":100,\"price\":60000,\"category\":\"muscle\"},{\"index\":171,\"key\":\"Penumbra2\",\"model\":\"Penumbra
+FF\",\"name\":\"Maibatsu\",\"img\":\"penumbra2\",\"desc\":\"Гоночного автомобиль середины нулевых.\",\"seats\":2,\"a
+cceleration\":5,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"sport\"},{\"index\":172,\"key\":\"Landst
+alker2\",\"model\":\"Landstalker XL\",\"name\":\"Dundreary\",\"img\":\"landstalker2\",\"desc\":\"Оригинальный Landst
+alker подразумевал одну из двух вещей. Вы были наркоторговцем или вы были трофейной женой. Теперь массовый Landstalk
+er XL подразумевает, что вы и то, и другое.\",\"seats\":4,\"acceleration\":5,\"maxSpeed\":0,\"fuel\":100,\"price\":2
+40000,\"category\":\"suv\"},{\"index\":173,\"key\":\"Yosemite3\",\"model\":\"Yosemite Rancher\",\"name\":\"Declasse\
+",\"img\":\"yosemite3\",\"desc\":\"Yosemite взяли классический пикап и опустили его так низко, что люк мог выскочить
+ из бампера, как крышка от бутылки.\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"
+category\":\"offroad\"},{\"index\":174,\"key\":\"Gauntlet5\",\"model\":\"Gauntlet Classic\",\"name\":\"Bravado\",\"i
+mg\":\"gauntlet5\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, кот
+орый позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,
+\"category\":\"sport\"},{\"index\":175,\"key\":\"Seminole2\",\"model\":\"Seminole Frontier\",\"name\":\"Canis\",\"im
+g\":\"seminole2\",\"desc\":\"Отправляйтесь на Seminole Frontier. Будьте в безопасности, выглядите безрассудно, получ
+ите все.\",\"seats\":4,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":480000,\"category\":\"offroad\"},{\"
+index\":176,\"key\":\"Trophytruck\",\"model\":\"Trophy Truck\",\"name\":\"Vapid\",\"img\":\"trophytruck\",\"desc\":\
+"40 дюймов подвески, прочная, но легкая рама и мощность больше, чем у крылатой ракеты.\",\"seats\":2,\"acceleration\
+":5,\"maxSpeed\":0,\"fuel\":100,\"price\":200000,\"category\":\"muscle\"},{\"index\":177,\"key\":\"tailgater2\",\"mo
+del\":\"Tailgater S\",\"name\":\"Obey\",\"img\":\"tailgater2\",\"desc\":\"Классический американский спортивный автом
+обиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":4,\"acceleration\":6,\
+"maxSpeed\":0,\"fuel\":100,\"price\":120000,\"category\":\"economy\"},{\"index\":178,\"key\":\"cypher\",\"model\":\"
+Wiper\",\"name\":\"Bravado\",\"img\":\"cypher\",\"desc\":\"Классический американский спортивный автомобиль, на борту
+ у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\
+"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":179,\"key\":\"zr350\",\"model\":\"Wiper\",\"name\":\
+"Bravado\",\"img\":\"zr350\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двиг
+атель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price
+\":400000,\"category\":\"sport\"},{\"index\":180,\"key\":\"calico\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\"
+:\"calico\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который по
+зволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"categ
+ory\":\"sport\"},{\"index\":181,\"key\":\"euros\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"euros\",\"desc\
+":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствоват
+ь форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\
+"index\":182,\"key\":\"dominator7\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"dominator7\",\"desc\":\"Класс
+ический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж
+;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":
+183,\"key\":\"sultan3\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"sultan3\",\"desc\":\"Классический америка
+нский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":
+2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":184,\"key\":\"d
+atsun\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"datsun\",\"desc\":\"Классический американский спортивный
+автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\
+":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":185,\"key\":\"corsita\",\"model\
+":\"Wiper\",\"name\":\"Bravado\",\"img\":\"corsita\",\"desc\":\"Классический американский спортивный автомобиль, на
+борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\
+":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":186,\"key\":\"omnisegt\",\"model\":\"Wiper\",\"
+name\":\"Bravado\",\"img\":\"omnisegt\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него
+мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":
+100,\"price\":400000,\"category\":\"sport\"},{\"index\":187,\"key\":\"baller7\",\"model\":\"Wiper\",\"name\":\"Brava
+do\",\"img\":\"baller7\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигател
+ь, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":4
+00000,\"category\":\"sport\"},{\"index\":188,\"key\":\"comet7\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"c
+omet7\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позвол
+ит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\
+":\"sport\"},{\"index\":189,\"key\":\"zeno\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"zeno\",\"desc\":\"Кл
+ассический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форс
+аж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index
+\":190,\"key\":\"coquette\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"coquette\",\"desc\":\"Классический ам
+ериканский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"sea
+ts\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":191,\"key\
+":\"Deveste\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"deveste\",\"desc\":\"Классический американский спор
+тивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"accele
+ration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":192,\"key\":\"Flashgt\",\
+"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"flashgt\",\"desc\":\"Классический американский спортивный автомоби
+ль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"ma
+xSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":193,\"key\":\"Jb7002\",\"model\":\"Wiper
+\",\"name\":\"Bravado\",\"img\":\"jb7002\",\"desc\":\"Классический американский спортивный автомобиль, на борту у не
+го мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel
+\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":194,\"key\":\"Autarch\",\"model\":\"Wiper\",\"name\":\"Br
+avado\",\"img\":\"autarch\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двига
+тель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\
+":400000,\"category\":\"sport\"},{\"index\":195,\"key\":\"Coquette4\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img
+\":\"coquette4\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, котор
+ый позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"
+category\":\"sport\"},{\"index\":196,\"key\":\"Tigon\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"tigon\",\"
+desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувст
+вовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\
+"},{\"index\":197,\"key\":\"ffastback66\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"ffastback66\",\"desc\":
+\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать
+форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"i
+ndex\":198,\"key\":\"fmustang95\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"fmustang95\",\"desc\":\"Классич
+еский американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)
+\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":19
+9,\"key\":\"rt3000\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"rt3000\",\"desc\":\"Классический американски
+й спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"
+acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":200,\"key\":\"vectr
+e\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"vectre\",\"desc\":\"Классический американский спортивный авто
+мобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,
+\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":201,\"key\":\"growler\",\"model\":\"
+Wiper\",\"name\":\"Bravado\",\"img\":\"growler\",\"desc\":\"Классический американский спортивный автомобиль, на борт
+у у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,
+\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":202,\"key\":\"jester4\",\"model\":\"Wiper\",\"name\
+":\"Bravado\",\"img\":\"jester4\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный
+ двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"
+price\":400000,\"category\":\"sport\"},{\"index\":203,\"key\":\"comet6\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"
+img\":\"comet6\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, котор
+ый позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"
+category\":\"sport\"},{\"index\":204,\"key\":\"sm722\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"sm722\",\"
+desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувст
+вовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\
+"},{\"index\":205,\"key\":\"torero2\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"torero2\",\"desc\":\"Класси
+ческий американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;
+)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":2
+06,\"key\":\"lm87\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"lm87\",\"desc\":\"Классический американский с
+портивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acc
+eleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":207,\"key\":\"Tornado3
+\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"tornado3\",\"desc\":\"Классический американский спортивный авт
+омобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4
+,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":208,\"key\":\"Tornado4\",\"model\":
+\"Wiper\",\"name\":\"Bravado\",\"img\":\"tornado4\",\"desc\":\"Классический американский спортивный автомобиль, на б
+орту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\"
+:0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":209,\"key\":\"Emperor2\",\"model\":\"Wiper\",\"n
+ame\":\"Bravado\",\"img\":\"emperor2\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него м
+ощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":1
+00,\"price\":400000,\"category\":\"sport\"},{\"index\":210,\"key\":\"Voodoo2\",\"model\":\"Wiper\",\"name\":\"Bravad
+o\",\"img\":\"voodoo2\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель
+, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":40
+0000,\"category\":\"sport\"},{\"index\":211,\"key\":\"Regina\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"re
+gina\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволи
+т почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\"
+:\"sport\"},{\"index\":212,\"key\":\"Ingot\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"ingot\",\"desc\":\"К
+лассический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать фор
+саж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"inde
+x\":213,\"key\":\"Emperor\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"emperor\",\"desc\":\"Классический аме
+риканский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seat
+s\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":214,\"key\"
+:\"Picador\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"picador\",\"desc\":\"Классический американский спорт
+ивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceler
+ation\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":215,\"key\":\"Minivan\",\"
+model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"minivan\",\"desc\":\"Классический американский спортивный автомобил
+ь, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"max
+Speed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":216,\"key\":\"Blista2\",\"model\":\"Wiper
+\",\"name\":\"Bravado\",\"img\":\"blista2\",\"desc\":\"Классический американский спортивный автомобиль, на борту у н
+его мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fue
+l\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":217,\"key\":\"Manana\",\"model\":\"Wiper\",\"name\":\"Br
+avado\",\"img\":\"manana\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигат
+ель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\"
+:400000,\"category\":\"sport\"},{\"index\":218,\"key\":\"Dilettante\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img
+\":\"dilettante\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, кото
+рый позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\
+"category\":\"sport\"},{\"index\":219,\"key\":\"Asea\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"asea\",\"d
+esc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувств
+овать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"
+},{\"index\":220,\"key\":\"Glendale\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"glendale\",\"desc\":\"Класс
+ический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж
+;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":
+221,\"key\":\"Voodoo\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"voodoo\",\"desc\":\"Классический американс
+кий спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,
+\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":222,\"key\":\"Sur
+ge\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"surge\",\"desc\":\"Классический американский спортивный авто
+мобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,
+\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":223,\"key\":\"Primo\",\"model\":\"Wi
+per\",\"name\":\"Bravado\",\"img\":\"primo\",\"desc\":\"Классический американский спортивный автомобиль, на борту у
+него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fu
+el\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":224,\"key\":\"Stanier\",\"model\":\"Wiper\",\"name\":\"
+Bravado\",\"img\":\"stanier\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный дви
+гатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"pric
+e\":400000,\"category\":\"sport\"},{\"index\":225,\"key\":\"Stratum\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img
+\":\"stratum\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который
+ позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"ca
+tegory\":\"sport\"},{\"index\":226,\"key\":\"Tampa\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"tampa\",\"de
+sc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувство
+вать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"}
+,{\"index\":227,\"key\":\"Prairie\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"prairie\",\"desc\":\"Классиче
+ский американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\
+",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":228
+,\"key\":\"Radi\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"radi\",\"desc\":\"Классический американский спо
+ртивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"accel
+eration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":229,\"key\":\"Blista\",\
+"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"blista\",\"desc\":\"Классический американский спортивный автомобил
+ь, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"max
+Speed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":230,\"key\":\"Stalion\",\"model\":\"Wiper
+\",\"name\":\"Bravado\",\"img\":\"stalion\",\"desc\":\"Классический американский спортивный автомобиль, на борту у н
+его мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fue
+l\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":231,\"key\":\"Asterope\",\"model\":\"Wiper\",\"name\":\"
+Bravado\",\"img\":\"asterope\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный дв
+игатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"pri
+ce\":400000,\"category\":\"sport\"},{\"index\":232,\"key\":\"Washington\",\"model\":\"Wiper\",\"name\":\"Bravado\",\
+"img\":\"washington\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель,
+который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":4000
+00,\"category\":\"sport\"},{\"index\":233,\"key\":\"Premier\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"pre
+mier\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволи
+т почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\"
+:\"sport\"},{\"index\":234,\"key\":\"Intruder\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"intruder\",\"desc
+\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствова
+ть форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{
+\"index\":235,\"key\":\"Ruiner\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"ruiner\",\"desc\":\"Классический
+ американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"
+seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":236,\"k
+ey\":\"Oracle\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"oracle\",\"desc\":\"Классический американский спо
+ртивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"accel
+eration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":237,\"key\":\"Phoenix\",
+\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"phoenix\",\"desc\":\"Классический американский спортивный автомоб
+иль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"m
+axSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":238,\"key\":\"Gauntlet\",\"model\":\"Wi
+per\",\"name\":\"Bravado\",\"img\":\"gauntlet\",\"desc\":\"Классический американский спортивный автомобиль, на борту
+ у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\
+"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":239,\"key\":\"Buffalo\",\"model\":\"Wiper\",\"name\"
+:\"Bravado\",\"img\":\"buffalo\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный
+двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"p
+rice\":400000,\"category\":\"sport\"},{\"index\":240,\"key\":\"RancherXL\",\"model\":\"Wiper\",\"name\":\"Bravado\",
+\"img\":\"rancherxl\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель,
+который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":4000
+00,\"category\":\"sport\"},{\"index\":241,\"key\":\"Seminole\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"se
+minole\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позво
+лит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category
+\":\"sport\"},{\"index\":242,\"key\":\"Baller\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"baller\",\"desc\"
+:\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать
+ форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"
+index\":243,\"key\":\"Landstalker\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"landstalker\",\"desc\":\"Клас
+сический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж
+ ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\"
+:244,\"key\":\"Cavalcade\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"cavalcade\",\"desc\":\"Классический ам
+ериканский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"sea
+ts\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":245,\"key\
+":\"BJXL\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"bjxl\",\"desc\":\"Классический американский спортивный
+ автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration
+\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":246,\"key\":\"Patriot\",\"model
+\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"patriot\",\"desc\":\"Классический американский спортивный автомобиль, на
+ борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed
+\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":247,\"key\":\"Bison3\",\"model\":\"Wiper\",\"n
+ame\":\"Bravado\",\"img\":\"bison3\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощ
+ный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100
+,\"price\":400000,\"category\":\"sport\"},{\"index\":248,\"key\":\"Issi2\",\"model\":\"Wiper\",\"name\":\"Bravado\",
+\"img\":\"issi2\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, кото
+рый позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\
+"category\":\"sport\"},{\"index\":249,\"key\":\"Panto\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"panto\",\
+"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувс
+твовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport
+\"},{\"index\":250,\"key\":\"Rhapsody\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"rhapsody\",\"desc\":\"Кла
+ссический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форса
+ж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\
+":251,\"key\":\"Buccaneer2\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"buccaneer2\",\"desc\":\"Классический
+ американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"
+seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":252,\"k
+ey\":\"Dukes\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"dukes\",\"desc\":\"Классический американский спорт
+ивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceler
+ation\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":253,\"key\":\"Faction\",\"
+model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"faction\",\"desc\":\"Классический американский спортивный автомобил
+ь, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"max
+Speed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":254,\"key\":\"Faction2\",\"model\":\"Wipe
+r\",\"name\":\"Bravado\",\"img\":\"faction2\",\"desc\":\"Классический американский спортивный автомобиль, на борту у
+ него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"f
+uel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":255,\"key\":\"Hermes\",\"model\":\"Wiper\",\"name\":\"
+Bravado\",\"img\":\"hermes\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двиг
+атель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price
+\":400000,\"category\":\"sport\"},{\"index\":256,\"key\":\"Moonbeam2\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"im
+g\":\"moonbeam2\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, кото
+рый позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\
+"category\":\"sport\"},{\"index\":257,\"key\":\"Futo\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"futo\",\"d
+esc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувств
+овать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"
+},{\"index\":258,\"key\":\"Blade\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"blade\",\"desc\":\"Классически
+й американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\
+"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":259,\"
+key\":\"Chino\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"chino\",\"desc\":\"Классический американский спор
+тивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"accele
+ration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":260,\"key\":\"Chino2\",\"
+model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"chino2\",\"desc\":\"Классический американский спортивный автомобиль
+, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxS
+peed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":261,\"key\":\"Gauntlet2\",\"model\":\"Wipe
+r\",\"name\":\"Bravado\",\"img\":\"gauntlet2\",\"desc\":\"Классический американский спортивный автомобиль, на борту
+у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"
+fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":262,\"key\":\"Sabregt\",\"model\":\"Wiper\",\"name\":
+\"Bravado\",\"img\":\"sabregt\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный д
+вигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"pr
+ice\":400000,\"category\":\"sport\"},{\"index\":263,\"key\":\"Sabregt2\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"
+img\":\"sabregt2\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, кот
+орый позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,
+\"category\":\"sport\"},{\"index\":264,\"key\":\"Stalion2\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"stali
+on2\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит
+ почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":
+\"sport\"},{\"index\":265,\"key\":\"Bfinjection\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"bfinjection\",\
+"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувс
+твовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport
+\"},{\"index\":266,\"key\":\"Bodhi2\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"bodhi2\",\"desc\":\"Классич
+еский американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)
+\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":26
+7,\"key\":\"Rebel\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"rebel\",\"desc\":\"Классический американский
+спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"ac
+celeration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":268,\"key\":\"Rebel2\
+",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"rebel2\",\"desc\":\"Классический американский спортивный автомо
+биль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"
+maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":269,\"key\":\"Primo2\",\"model\":\"Wip
+er\",\"name\":\"Bravado\",\"img\":\"primo2\",\"desc\":\"Классический американский спортивный автомобиль, на борту у
+него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fu
+el\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":270,\"key\":\"Warrener\",\"model\":\"Wiper\",\"name\":\
+"Bravado\",\"img\":\"warrener\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный д
+вигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"pr
+ice\":400000,\"category\":\"sport\"},{\"index\":271,\"key\":\"Buffalo2\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"
+img\":\"buffalo2\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, кот
+орый позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,
+\"category\":\"sport\"},{\"index\":272,\"key\":\"Slamvan\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"slamva
+n\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит п
+очувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"
+sport\"},{\"index\":273,\"key\":\"Virgo\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"virgo\",\"desc\":\"Клас
+сический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж
+ ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\"
+:274,\"key\":\"Virgo2\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"virgo2\",\"desc\":\"Классический американ
+ский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2
+,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":275,\"key\":\"Vi
+rgo3\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"virgo3\",\"desc\":\"Классический американский спортивный а
+втомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\"
+:4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":276,\"key\":\"Blista3\",\"model\"
+:\"Wiper\",\"name\":\"Bravado\",\"img\":\"blista3\",\"desc\":\"Классический американский спортивный автомобиль, на б
+орту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\"
+:0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":277,\"key\":\"Buffalo3\",\"model\":\"Wiper\",\"n
+ame\":\"Bravado\",\"img\":\"buffalo3\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него м
+ощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":1
+00,\"price\":400000,\"category\":\"sport\"},{\"index\":278,\"key\":\"Peyote\",\"model\":\"Wiper\",\"name\":\"Bravado
+\",\"img\":\"peyote\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель,
+который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":4000
+00,\"category\":\"sport\"},{\"index\":279,\"key\":\"Retinue\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"ret
+inue\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволи
+т почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\"
+:\"sport\"},{\"index\":280,\"key\":\"Savestra\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"savestra\",\"desc
+\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствова
+ть форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{
+\"index\":281,\"key\":\"Tornado\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"tornado\",\"desc\":\"Классическ
+ий американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",
+\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":282,\
+"key\":\"Tornado2\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"tornado2\",\"desc\":\"Классический американск
+ий спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\
+"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":283,\"key\":\"Torn
+ado5\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"tornado5\",\"desc\":\"Классический американский спортивный
+ автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration
+\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":284,\"key\":\"Brioso2\",\"model
+\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"brioso2\",\"desc\":\"Классический американский спортивный автомобиль, на
+ борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed
+\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":285,\"key\":\"Weevil\",\"model\":\"Wiper\",\"n
+ame\":\"Bravado\",\"img\":\"weevil\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощ
+ный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100
+,\"price\":400000,\"category\":\"sport\"},{\"index\":286,\"key\":\"Brioso\",\"model\":\"Wiper\",\"name\":\"Bravado\"
+,\"img\":\"brioso\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, ко
+торый позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000
+,\"category\":\"sport\"},{\"index\":287,\"key\":\"Issi3\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"issi3\"
+,\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почу
+вствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"spo
+rt\"},{\"index\":288,\"key\":\"Tulip\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"tulip\",\"desc\":\"Классич
+еский американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)
+\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":28
+9,\"key\":\"Vamos\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"vamos\",\"desc\":\"Классический американский
+спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"ac
+celeration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":290,\"key\":\"Hellion
+\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"hellion\",\"desc\":\"Классический американский спортивный авто
+мобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,
+\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":291,\"key\":\"Nebula\",\"model\":\"W
+iper\",\"name\":\"Bravado\",\"img\":\"nebula\",\"desc\":\"Классический американский спортивный автомобиль, на борту
+у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"
+fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":292,\"key\":\"Cheburek\",\"model\":\"Wiper\",\"name\"
+:\"Bravado\",\"img\":\"cheburek\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный
+ двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"
+price\":400000,\"category\":\"sport\"},{\"index\":293,\"key\":\"Zion3\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"i
+mg\":\"zion3\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который
+ позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"ca
+tegory\":\"sport\"},{\"index\":294,\"key\":\"Gauntlet3\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"gauntlet
+3\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит п
+очувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"
+sport\"},{\"index\":295,\"key\":\"Imperator\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"imperator\",\"desc\
+":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствоват
+ь форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\
+"index\":296,\"key\":\"Habanero\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"habanero\",\"desc\":\"Классичес
+кий американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\"
+,\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":297,
+\"key\":\"Ellie\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"ellie\",\"desc\":\"Классический американский сп
+ортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acce
+leration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":298,\"key\":\"Retinue2\
+",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"retinue2\",\"desc\":\"Классический американский спортивный авто
+мобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,
+\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":299,\"key\":\"Yosemite2\",\"model\":
+\"Wiper\",\"name\":\"Bravado\",\"img\":\"yosemite2\",\"desc\":\"Классический американский спортивный автомобиль, на
+борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\
+":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":300,\"key\":\"Asbo\",\"model\":\"Wiper\",\"name
+\":\"Bravado\",\"img\":\"asbo\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный д
+вигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"pr
+ice\":400000,\"category\":\"sport\"},{\"index\":301,\"key\":\"Kanjo\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img
+\":\"kanjo\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который п
+озволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"cate
+gory\":\"sport\"},{\"index\":302,\"key\":\"Clique\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"clique\",\"de
+sc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувство
+вать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"}
+,{\"index\":303,\"key\":\"Ratloader2\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"ratloader2\",\"desc\":\"Кл
+ассический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форс
+аж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index
+\":304,\"key\":\"Yosemite\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"yosemite\",\"desc\":\"Классический ам
+ериканский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"sea
+ts\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":305,\"key\
+":\"Dloader\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"dloader\",\"desc\":\"Классический американский спор
+тивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"accele
+ration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":306,\"key\":\"Dynasty\",\
+"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"dynasty\",\"desc\":\"Классический американский спортивный автомоби
+ль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"ma
+xSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":307,\"key\":\"Fagaloa\",\"model\":\"Wipe
+r\",\"name\":\"Bravado\",\"img\":\"fagaloa\",\"desc\":\"Классический американский спортивный автомобиль, на борту у
+него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fu
+el\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":308,\"key\":\"Club\",\"model\":\"Wiper\",\"name\":\"Bra
+vado\",\"img\":\"club\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель
+, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":40
+0000,\"category\":\"sport\"},{\"index\":309,\"key\":\"Dukes3\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"du
+kes3\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволи
+т почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\"
+:\"sport\"},{\"index\":310,\"key\":\"Glendale2\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"glendale2\",\"de
+sc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувство
+вать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"}
+,{\"index\":311,\"key\":\"Peyote3\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"peyote3\",\"desc\":\"Классиче
+ский американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\
+",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":312
+,\"key\":\"Manana2\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"manana2\",\"desc\":\"Классический американск
+ий спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\
+"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":313,\"key\":\"Hotr
+ing\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"hotring\",\"desc\":\"Классический американский спортивный а
+втомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\"
+:4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":314,\"key\":\"Brutus\",\"model\":
+\"Wiper\",\"name\":\"Bravado\",\"img\":\"brutus\",\"desc\":\"Классический американский спортивный автомобиль, на бор
+ту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0
+,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":315,\"key\":\"warrener2\",\"model\":\"Wiper\",\"na
+me\":\"Bravado\",\"img\":\"warrener2\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него м
+ощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":1
+00,\"price\":400000,\"category\":\"sport\"},{\"index\":316,\"key\":\"previon\",\"model\":\"Wiper\",\"name\":\"Bravad
+o\",\"img\":\"previon\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель
+, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":40
+0000,\"category\":\"sport\"},{\"index\":317,\"key\":\"remus\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"rem
+us\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит
+почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\
+"sport\"},{\"index\":318,\"key\":\"futo2\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"futo2\",\"desc\":\"Кла
+ссический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форса
+ж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\
+":319,\"key\":\"dominator8\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"dominator8\",\"desc\":\"Классический
+ американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"
+seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":320,\"k
+ey\":\"greenwood\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"greenwood\",\"desc\":\"Классический американск
+ий спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\
+"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":321,\"key\":\"reev
+er\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"reever\",\"desc\":\"Классический американский спортивный авт
+омобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4
+,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":322,\"key\":\"shinobi\",\"model\":\
+"Wiper\",\"name\":\"Bravado\",\"img\":\"shinobi\",\"desc\":\"Классический американский спортивный автомобиль, на бор
+ту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0
+,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":323,\"key\":\"Faggio2\",\"model\":\"Wiper\",\"name
+\":\"Bravado\",\"img\":\"faggio2\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощны
+й двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\
+"price\":400000,\"category\":\"sport\"},{\"index\":324,\"key\":\"Sanchez2\",\"model\":\"Wiper\",\"name\":\"Bravado\"
+,\"img\":\"sanchez2\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель,
+который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":4000
+00,\"category\":\"sport\"},{\"index\":325,\"key\":\"Enduro\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"endu
+ro\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит
+почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\
+"sport\"},{\"index\":326,\"key\":\"PCJ\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"pcj\",\"desc\":\"Классич
+еский американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)
+\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":32
+7,\"key\":\"Hexer\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"hexer\",\"desc\":\"Классический американский
+спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"ac
+celeration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":328,\"key\":\"Lectro\
+",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"lectro\",\"desc\":\"Классический американский спортивный автомо
+биль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"
+maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":329,\"key\":\"Nemesis\",\"model\":\"Wi
+per\",\"name\":\"Bravado\",\"img\":\"nemesis\",\"desc\":\"Классический американский спортивный автомобиль, на борту
+у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"
+fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":330,\"key\":\"Hakuchou\",\"model\":\"Wiper\",\"name\"
+:\"Bravado\",\"img\":\"hakuchou\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный
+ двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"
+price\":400000,\"category\":\"sport\"},{\"index\":331,\"key\":\"Ruffian\",\"model\":\"Wiper\",\"name\":\"Bravado\",\
+"img\":\"ruffian\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, кот
+орый позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,
+\"category\":\"sport\"},{\"index\":332,\"key\":\"Bmx\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"bmx\",\"de
+sc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувство
+вать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"}
+,{\"index\":333,\"key\":\"Scorcher\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"scorcher\",\"desc\":\"Класси
+ческий американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;
+)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":3
+34,\"key\":\"BF400\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"bf400\",\"desc\":\"Классический американский
+ спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"a
+cceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":335,\"key\":\"Carbon
+RS\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"carbonrs\",\"desc\":\"Классический американский спортивный а
+втомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\"
+:4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":336,\"key\":\"Bati\",\"model\":\"
+Wiper\",\"name\":\"Bravado\",\"img\":\"bati\",\"desc\":\"Классический американский спортивный автомобиль, на борту у
+ него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"f
+uel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":337,\"key\":\"Bati2\",\"model\":\"Wiper\",\"name\":\"B
+ravado\",\"img\":\"bati2\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигат
+ель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\"
+:400000,\"category\":\"sport\"},{\"index\":338,\"key\":\"Double\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\
+"double\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позв
+олит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"categor
+y\":\"sport\"},{\"index\":339,\"key\":\"Diablous\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"diablous\",\"d
+esc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувств
+овать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"
+},{\"index\":340,\"key\":\"Diablous2\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"diablous2\",\"desc\":\"Кла
+ссический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форса
+ж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\
+":341,\"key\":\"Cliffhanger\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"cliffhanger\",\"desc\":\"Классическ
+ий американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",
+\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":342,\
+"key\":\"Akuma\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"akuma\",\"desc\":\"Классический американский спо
+ртивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"accel
+eration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":343,\"key\":\"Thrust\",\
+"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"thrust\",\"desc\":\"Классический американский спортивный автомобил
+ь, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"max
+Speed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":344,\"key\":\"Nightblade\",\"model\":\"Wi
+per\",\"name\":\"Bravado\",\"img\":\"nightblade\",\"desc\":\"Классический американский спортивный автомобиль, на бор
+ту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0
+,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":345,\"key\":\"Vindicator\",\"model\":\"Wiper\",\"n
+ame\":\"Bravado\",\"img\":\"vindicator\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него
+ мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\"
+:100,\"price\":400000,\"category\":\"sport\"},{\"index\":346,\"key\":\"Ratbike\",\"model\":\"Wiper\",\"name\":\"Brav
+ado\",\"img\":\"ratbike\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигате
+ль, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":
+400000,\"category\":\"sport\"},{\"index\":347,\"key\":\"Blazer\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"
+blazer\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позво
+лит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category
+\":\"sport\"},{\"index\":348,\"key\":\"Gargoyle\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"gargoyle\",\"de
+sc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувство
+вать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"}
+,{\"index\":349,\"key\":\"Sanctus\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"sanctus\",\"desc\":\"Классиче
+ский американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\
+",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":350
+,\"key\":\"Verus\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"verus\",\"desc\":\"Классический американский с
+портивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acc
+eleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":351,\"key\":\"bagger\"
+,\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"bagger\",\"desc\":\"Классический американский спортивный автомоб
+иль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"m
+axSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":352,\"key\":\"Sovereign\",\"model\":\"W
+iper\",\"name\":\"Bravado\",\"img\":\"sovereign\",\"desc\":\"Классический американский спортивный автомобиль, на бор
+ту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0
+,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":353,\"key\":\"Avarus\",\"model\":\"Wiper\",\"name\
+":\"Bravado\",\"img\":\"avarus\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный
+двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"p
+rice\":400000,\"category\":\"sport\"},{\"index\":354,\"key\":\"Daemon\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"i
+mg\":\"daemon\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, которы
+й позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"c
+ategory\":\"sport\"},{\"index\":355,\"key\":\"Daemon2\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"daemon2\"
+,\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почу
+вствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"spo
+rt\"},{\"index\":356,\"key\":\"Defiler\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"defiler\",\"desc\":\"Кла
+ссический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форса
+ж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\
+":357,\"key\":\"Vortex\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"vortex\",\"desc\":\"Классический америка
+нский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":
+2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":358,\"key\":\"V
+ader\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"vader\",\"desc\":\"Классический американский спортивный ав
+томобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":
+4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":359,\"key\":\"Esskey\",\"model\":\
+"Wiper\",\"name\":\"Bravado\",\"img\":\"esskey\",\"desc\":\"Классический американский спортивный автомобиль, на борт
+у у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,
+\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":360,\"key\":\"Faggio\",\"model\":\"Wiper\",\"name\"
+:\"Bravado\",\"img\":\"faggio\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный д
+вигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"pr
+ice\":400000,\"category\":\"sport\"},{\"index\":361,\"key\":\"Faggio3\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"i
+mg\":\"faggio3\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, котор
+ый позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"
+category\":\"sport\"},{\"index\":362,\"key\":\"Manchez\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"manchez\
+",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит поч
+увствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sp
+ort\"},{\"index\":363,\"key\":\"Wolfsbane\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"wolfsbane\",\"desc\":
+\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать
+форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"i
+ndex\":364,\"key\":\"Zombiea\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"zombiea\",\"desc\":\"Классический
+американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"s
+eats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":365,\"ke
+y\":\"Zombieb\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"zombieb\",\"desc\":\"Классический американский сп
+ортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acce
+leration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":366,\"key\":\"Blazer4\"
+,\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"blazer4\",\"desc\":\"Классический американский спортивный автомо
+биль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"
+maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":367,\"key\":\"Deathbike\",\"model\":\"
+Wiper\",\"name\":\"Bravado\",\"img\":\"deathbike\",\"desc\":\"Классический американский спортивный автомобиль, на бо
+рту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":
+0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":368,\"key\":\"Deathbike2\",\"model\":\"Wiper\",\"
+name\":\"Bravado\",\"img\":\"deathbike2\",\"desc\":\"Классический американский спортивный автомобиль, на борту у нег
+о мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\
+":100,\"price\":400000,\"category\":\"sport\"},{\"index\":369,\"key\":\"Deathbike3\",\"model\":\"Wiper\",\"name\":\"
+Bravado\",\"img\":\"deathbike3\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный
+двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"p
+rice\":400000,\"category\":\"sport\"},{\"index\":370,\"key\":\"Fcr\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\
+":\"fcr\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позв
+олит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"categor
+y\":\"sport\"},{\"index\":371,\"key\":\"Fcr2\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"fcr2\",\"desc\":\"
+Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать фо
+рсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"ind
+ex\":372,\"key\":\"Hakuchou2\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"hakuchou2\",\"desc\":\"Классически
+й американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\
+"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":373,\"
+key\":\"Innovation\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"innovation\",\"desc\":\"Классический америка
+нский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":
+2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":374,\"key\":\"S
+tryder\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"stryder\",\"desc\":\"Классический американский спортивны
+й автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleratio
+n\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":375,\"key\":\"Fixter\",\"model
+\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"fixter\",\"desc\":\"Классический американский спортивный автомобиль, на
+борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\
+":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":376,\"key\":\"Cruiser\",\"model\":\"Wiper\",\"n
+ame\":\"Bravado\",\"img\":\"cruiser\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мо
+щный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":10
+0,\"price\":400000,\"category\":\"sport\"},{\"index\":377,\"key\":\"Tribike\",\"model\":\"Wiper\",\"name\":\"Bravado
+\",\"img\":\"tribike\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель,
+ который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400
+000,\"category\":\"sport\"},{\"index\":378,\"key\":\"Tribike2\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"t
+ribike2\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позв
+олит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"categor
+y\":\"sport\"},{\"index\":379,\"key\":\"Tribike3\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"tribike3\",\"d
+esc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувств
+овать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"
+},{\"index\":380,\"key\":\"Blazer3\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"blazer3\",\"desc\":\"Классич
+еский американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)
+\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":38
+1,\"key\":\"Quad1\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"quad1\",\"desc\":\"Классический американский
+спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"ac
+celeration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":382,\"key\":\"Camry\"
+,\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"camry\",\"desc\":\"Классический американский спортивный автомоби
+ль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"ma
+xSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":383,\"key\":\"mbx18\",\"model\":\"Wiper\
+",\"name\":\"Bravado\",\"img\":\"mbx18\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него
+ мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\"
+:100,\"price\":400000,\"category\":\"sport\"},{\"index\":384,\"key\":\"rolls6x6\",\"model\":\"Wiper\",\"name\":\"Bra
+vado\",\"img\":\"rolls6x6\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двига
+тель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\
+":400000,\"category\":\"sport\"},{\"index\":385,\"key\":\"cadctsv\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\"
+:\"cadctsv\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который п
+озволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"cate
+gory\":\"sport\"},{\"index\":386,\"key\":\"BentleyC\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"bentleyc\",
+\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почув
+ствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"spor
+t\"},{\"index\":387,\"key\":\"dilettante\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"dilettante\",\"desc\":
+\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать
+форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"i
+ndex\":388,\"key\":\"BentleyB\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"bentleyb\",\"desc\":\"Классически
+й американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\
+"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":389,\"
+key\":\"AudiRS7\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"audirs7\",\"desc\":\"Классический американский
+спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"ac
+celeration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":390,\"key\":\"g63\",\
+"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"g63\",\"desc\":\"Классический американский спортивный автомобиль,
+на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpe
+ed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":391,\"key\":\"Regera\",\"model\":\"Wiper\",\
+"name\":\"Bravado\",\"img\":\"regera\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него м
+ощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":1
+00,\"price\":400000,\"category\":\"sport\"},{\"index\":392,\"key\":\"audia6\",\"model\":\"Wiper\",\"name\":\"Bravado
+\",\"img\":\"audia6\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель,
+который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":4000
+00,\"category\":\"sport\"},{\"index\":393,\"key\":\"LX570\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"lx570
+\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит по
+чувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"s
+port\"},{\"index\":394,\"key\":\"NGTR\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"ngtr\",\"desc\":\"Классич
+еский американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)
+\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":39
+5,\"key\":\"Lambo770\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"lambo770\",\"desc\":\"Классический америка
+нский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":
+2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":396,\"key\":\"B
+MWE38\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"bmwe38\",\"desc\":\"Классический американский спортивный
+автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\
+":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":397,\"key\":\"MBE420\",\"model\"
+:\"Wiper\",\"name\":\"Bravado\",\"img\":\"mbe420\",\"desc\":\"Классический американский спортивный автомобиль, на бо
+рту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":
+0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":398,\"key\":\"MazdaRX7\",\"model\":\"Wiper\",\"na
+me\":\"Bravado\",\"img\":\"mazdarx7\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мо
+щный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":10
+0,\"price\":400000,\"category\":\"sport\"},{\"index\":399,\"key\":\"Supra\",\"model\":\"Wiper\",\"name\":\"Bravado\"
+,\"img\":\"supra\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, кот
+орый позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,
+\"category\":\"sport\"},{\"index\":400,\"key\":\"SubaruWRX\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"suba
+ruwrx\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позвол
+ит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\
+":\"sport\"},{\"index\":401,\"key\":\"BMWX6\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"bmwx6\",\"desc\":\"
+Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать фо
+рсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"ind
+ex\":402,\"key\":\"MBC63\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"mbc63\",\"desc\":\"Классический америк
+анский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\"
+:2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":403,\"key\":\"
+MLEvoX\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"mlevox\",\"desc\":\"Классический американский спортивный
+ автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration
+\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":404,\"key\":\"AudiTT\",\"model\
+":\"Wiper\",\"name\":\"Bravado\",\"img\":\"auditt\",\"desc\":\"Классический американский спортивный автомобиль, на б
+орту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\"
+:0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":405,\"key\":\"Skyline\",\"model\":\"Wiper\",\"na
+me\":\"Bravado\",\"img\":\"skyline\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощ
+ный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100
+,\"price\":400000,\"category\":\"sport\"},{\"index\":406,\"key\":\"TeslaS\",\"model\":\"Wiper\",\"name\":\"Bravado\"
+,\"img\":\"teslas\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, ко
+торый позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000
+,\"category\":\"sport\"},{\"index\":407,\"key\":\"Lambo640\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"lamb
+o640\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволи
+т почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\"
+:\"sport\"},{\"index\":408,\"key\":\"Ferrari488\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"ferrari488\",\"
+desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувст
+вовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\
+"},{\"index\":409,\"key\":\"16challenger\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"16challenger\",\"desc\
+":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствоват
+ь форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\
+"index\":410,\"key\":\"240nismott\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"240nismott\",\"desc\":\"Класс
+ический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж
+;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":
+411,\"key\":\"370driftmachine\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"370driftmachine\",\"desc\":\"Клас
+сический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж
+ ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\"
+:412,\"key\":\"918spyder\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"918spyder\",\"desc\":\"Классический ам
+ериканский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"sea
+ts\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":413,\"key\
+":\"dawn\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"dawn\",\"desc\":\"Классический американский спортивный
+ автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration
+\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":414,\"key\":\"lada2107\",\"mode
+l\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"lada2107\",\"desc\":\"Классический американский спортивный автомобиль,
+на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpe
+ed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":415,\"key\":\"lambo580\",\"model\":\"Wiper\"
+,\"name\":\"Bravado\",\"img\":\"lambo580\",\"desc\":\"Классический американский спортивный автомобиль, на борту у не
+го мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel
+\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":416,\"key\":\"quad1\",\"model\":\"Wiper\",\"name\":\"Brav
+ado\",\"img\":\"quad1\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель
+, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":40
+0000,\"category\":\"sport\"},{\"index\":417,\"key\":\"vapidse\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"v
+apidse\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позво
+лит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category
+\":\"sport\"},{\"index\":418,\"key\":\"w900\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"w900\",\"desc\":\"К
+лассический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать фор
+саж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"inde
+x\":419,\"key\":\"VNL780\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"vnl780\",\"desc\":\"Классический амери
+канский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\
+":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":420,\"key\":\
+"w221s63\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"dodgeviper\",\"desc\":\"Классический американский спор
+тивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"accele
+ration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":421,\"key\":\"6x6urus\",\
+"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"6x6urus\",\"desc\":\"Классический американский спортивный автомоби
+ль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"ma
+xSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":422,\"key\":\"jeepsrt8\",\"model\":\"Wip
+er\",\"name\":\"Bravado\",\"img\":\"jeepsrt8\",\"desc\":\"Классический американский спортивный автомобиль, на борту
+у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"
+fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":423,\"key\":\"markii\",\"model\":\"Wiper\",\"name\":\
+"Bravado\",\"img\":\"markii\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный дви
+гатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"pric
+e\":400000,\"category\":\"sport\"},{\"index\":424,\"key\":\"Fudocycle\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"i
+mg\":\"fudocycle\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, кот
+орый позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,
+\"category\":\"sport\"},{\"index\":425,\"key\":\"zentenario\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"zen
+tenario\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позв
+олит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"categor
+y\":\"sport\"},{\"index\":426,\"key\":\"minic\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"minic\",\"desc\":
+\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать
+форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"i
+ndex\":427,\"key\":\"impala67\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"impala67\",\"desc\":\"Классически
+й американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\
+"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":428,\"
+key\":\"silvias15\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"silvias15\",\"desc\":\"Классический американс
+кий спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,
+\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":429,\"key\":\"lex
+usgsf\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"lexusgsf\",\"desc\":\"Классический американский спортивны
+й автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleratio
+n\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":430,\"key\":\"escalade900\",\"
+model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"escalade900\",\"desc\":\"Классический американский спортивный автом
+обиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\
+"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":431,\"key\":\"720sPrior\",\"model\":\
+"Wiper\",\"name\":\"Bravado\",\"img\":\"720sprior\",\"desc\":\"Классический американский спортивный автомобиль, на б
+орту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\"
+:0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":432,\"key\":\"bmwx5\",\"model\":\"Wiper\",\"name
+\":\"Bravado\",\"img\":\"bmwx5\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный
+двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"p
+rice\":400000,\"category\":\"sport\"},{\"index\":433,\"key\":\"lp700r\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"i
+mg\":\"lp700r\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, которы
+й позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"c
+ategory\":\"sport\"},{\"index\":434,\"key\":\"v250\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"v250\",\"des
+c\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствов
+ать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},
+{\"index\":435,\"key\":\"mx5\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"mx5\",\"desc\":\"Классический амер
+иканский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats
+\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":436,\"key\":
+\"quadra\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"quadra\",\"desc\":\"Классический американский спортивн
+ый автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"accelerati
+on\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":437,\"key\":\"cls17\",\"model
+\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"cls17\",\"desc\":\"Классический американский спортивный автомобиль, на б
+орту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\"
+:0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":438,\"key\":\"porschegt4\",\"model\":\"Wiper\",\
+"name\":\"Bravado\",\"img\":\"porschegt4\",\"desc\":\"Классический американский спортивный автомобиль, на борту у не
+го мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel
+\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":439,\"key\":\"bentayga21\",\"model\":\"Wiper\",\"name\":\
+"Bravado\",\"img\":\"bentayga21\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный
+ двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"
+price\":400000,\"category\":\"sport\"},{\"index\":440,\"key\":\"Db11\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"im
+g\":\"db11\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который п
+озволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"cate
+gory\":\"sport\"},{\"index\":441,\"key\":\"benze55\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"benze55\",\"
+desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувст
+вовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\
+"},{\"index\":442,\"key\":\"panamera\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"panamera\",\"desc\":\"Клас
+сический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж
+ ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\"
+:443,\"key\":\"lambo770\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"lambo770\",\"desc\":\"Классический амер
+иканский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats
+\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":444,\"key\":
+\"atlantic\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"atlantic\",\"desc\":\"Классический американский спор
+тивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"accele
+ration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":445,\"key\":\"mustang65\"
+,\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"mustang65\",\"desc\":\"Классический американский спортивный авто
+мобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,
+\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":446,\"key\":\"c7\",\"model\":\"Wiper
+\",\"name\":\"Bravado\",\"img\":\"c7\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него м
+ощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":1
+00,\"price\":400000,\"category\":\"sport\"},{\"index\":447,\"key\":\"23s63l\",\"model\":\"Wiper\",\"name\":\"Bravado
+\",\"img\":\"23s63l\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель,
+который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":4000
+00,\"category\":\"sport\"},{\"index\":448,\"key\":\"x3ramtrx21\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"
+x3ramtrx21\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который п
+озволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"cate
+gory\":\"sport\"},{\"index\":449,\"key\":\"diablosv\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"diablosv\",
+\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почув
+ствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"spor
+t\"},{\"index\":450,\"key\":\"rc\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"rc\",\"desc\":\"Классический а
+мериканский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"se
+ats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":451,\"key
+\":\"taycan\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"taycan\",\"desc\":\"Классический американский спорт
+ивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceler
+ation\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":452,\"key\":\"rrcullinan\"
+,\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"rrcullinan\",\"desc\":\"Классический американский спортивный авт
+омобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4
+,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":453,\"key\":\"maybach\",\"model\":\
+"Wiper\",\"name\":\"Bravado\",\"img\":\"maybach\",\"desc\":\"Классический американский спортивный автомобиль, на бор
+ту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0
+,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":454,\"key\":\"torajeeptrackhawk\",\"model\":\"Wipe
+r\",\"name\":\"Bravado\",\"img\":\"torajeeptrackhawk\",\"desc\":\"Классический американский спортивный автомобиль, н
+а борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpee
+d\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":455,\"key\":\"mbamggt\",\"model\":\"Wiper\",\
+"name\":\"Bravado\",\"img\":\"mbamggt\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него
+мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":
+100,\"price\":400000,\"category\":\"sport\"},{\"index\":456,\"key\":\"esc21\",\"model\":\"Wiper\",\"name\":\"Bravado
+\",\"img\":\"esc21\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, к
+оторый позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":40000
+0,\"category\":\"sport\"},{\"index\":457,\"key\":\"Lambo580\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"Lam
+bo580\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позвол
+ит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\
+":\"sport\"},{\"index\":458,\"key\":\"gemera\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"gemera\",\"desc\":
+\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать
+форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"i
+ndex\":459,\"key\":\"alphardwald\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"alphardwald\",\"desc\":\"Класс
+ический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж
+;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":
+460,\"key\":\"DMx5m\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"dmx5m\",\"desc\":\"Классический американски
+й спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"
+acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":461,\"key\":\"Bugat
+ti\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"bugatti\",\"desc\":\"Классический американский спортивный ав
+томобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":
+4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":462,\"key\":\"x6m\",\"model\":\"Wi
+per\",\"name\":\"Bravado\",\"img\":\"x6m\",\"desc\":\"Классический американский спортивный автомобиль, на борту у не
+го мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel
+\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":463,\"key\":\"krcgtr35\",\"model\":\"Wiper\",\"name\":\"B
+ravado\",\"img\":\"krcgtr35\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный дви
+гатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"pric
+e\":400000,\"category\":\"sport\"},{\"index\":464,\"key\":\"p1\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"
+p1\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит
+почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\
+"sport\"},{\"index\":465,\"key\":\"m5cs\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"m5cs\",\"desc\":\"Класс
+ический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж
+;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":
+466,\"key\":\"sf90\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"sf90\",\"desc\":\"Классический американский
+спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"ac
+celeration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":467,\"key\":\"avtr\",
+\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"avtr\",\"desc\":\"Классический американский спортивный автомобиль
+, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxS
+peed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":468,\"key\":\"amgone\",\"model\":\"Wiper\"
+,\"name\":\"Bravado\",\"img\":\"amgone\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него
+ мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\"
+:100,\"price\":400000,\"category\":\"sport\"},{\"index\":469,\"key\":\"w223\",\"model\":\"Wiper\",\"name\":\"Bravado
+\",\"img\":\"w223\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, ко
+торый позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000
+,\"category\":\"sport\"},{\"index\":470,\"key\":\"urus\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"urus\",\
+"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувс
+твовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport
+\"},{\"index\":471,\"key\":\"wyccvt\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"wyccvt\",\"desc\":\"Классич
+еский американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)
+\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":47
+2,\"key\":\"rrsport2023_vip\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"rrsport2023_vip\",\"desc\":\"Класси
+ческий американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;
+)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":4
+73,\"key\":\"xxxxx\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"xxxxx\",\"desc\":\"Классический американский
+ спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"a
+cceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":474,\"key\":\"revuel
+tobeast\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"revueltobeast\",\"desc\":\"Классический американский сп
+ортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acce
+leration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":475,\"key\":\"sian\",\"
+model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"sian\",\"desc\":\"Классический американский спортивный автомобиль,
+на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpe
+ed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":476,\"key\":\"noire19wb\",\"model\":\"Wiper\
+",\"name\":\"Bravado\",\"img\":\"noire19wb\",\"desc\":\"Классический американский спортивный автомобиль, на борту у
+него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fu
+el\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":477,\"key\":\"sc20\",\"model\":\"Wiper\",\"name\":\"Bra
+vado\",\"img\":\"sc20\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель
+, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":40
+0000,\"category\":\"sport\"},{\"index\":478,\"key\":\"jesko\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"jes
+ko\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит
+почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\
+"sport\"},{\"index\":479,\"key\":\"veyronss\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"4x4x7\",\"desc\":\"
+Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать фо
+рсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"ind
+ex\":480,\"key\":\"bmwmafiam3\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"bmwmafiam3\",\"desc\":\"Классичес
+кий американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\"
+,\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":481,
+\"key\":\"S145Drift\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"s145drift\",\"desc\":\"Классический америка
+нский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":
+2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":482,\"key\":\"b
+divo\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"bdivo\",\"desc\":\"Классический американский спортивный ав
+томобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":
+4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":483,\"key\":\"chargerf8\",\"model\
+":\"Wiper\",\"name\":\"Bravado\",\"img\":\"chargerf8\",\"desc\":\"Классический американский спортивный автомобиль, н
+а борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpee
+d\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":484,\"key\":\"bolide\",\"model\":\"Wiper\",\"
+name\":\"Bravado\",\"img\":\"bolide\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мо
+щный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":10
+0,\"price\":400000,\"category\":\"sport\"},{\"index\":485,\"key\":\"caph1\",\"model\":\"Wiper\",\"name\":\"Bravado\"
+,\"img\":\"caph1\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, кот
+орый позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,
+\"category\":\"sport\"},{\"index\":486,\"key\":\"exp100\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"exp100\
+",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит поч
+увствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sp
+ort\"},{\"index\":487,\"key\":\"nisa31\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"nisa31\",\"desc\":\"Клас
+сический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж
+ ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\"
+:488,\"key\":\"ikx3mso21\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"ikx3mso21\",\"desc\":\"Классический ам
+ериканский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"sea
+ts\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":489,\"key\
+":\"gxg20\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"gxg20\",\"desc\":\"Классический американский спортивн
+ый автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"accelerati
+on\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":490,\"key\":\"monza\",\"model
+\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"monza\",\"desc\":\"Классический американский спортивный автомобиль, на б
+орту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\"
+:0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":491,\"key\":\"mvisiongt\",\"model\":\"Wiper\",\"
+name\":\"Bravado\",\"img\":\"mvisiongt\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него
+ мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\"
+:100,\"price\":400000,\"category\":\"sport\"},{\"index\":492,\"key\":\"nerodrcustom\",\"model\":\"Wiper\",\"name\":\
+"Bravado\",\"img\":\"nerodrcustom\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощн
+ый двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,
+\"price\":400000,\"category\":\"sport\"},{\"index\":493,\"key\":\"bmistralw16\",\"model\":\"Wiper\",\"name\":\"Brava
+do\",\"img\":\"bmistralw16\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двиг
+атель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price
+\":400000,\"category\":\"sport\"},{\"index\":494,\"key\":\"fxxkevo\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\
+":\"fxxkevo\",\"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который
+позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"cat
+egory\":\"sport\"},{\"index\":495,\"key\":\"bugatti\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"bugatti\",\
+"desc\":\"Классический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувс
+твовать форсаж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport
+\"},{\"index\":496,\"key\":\"monster5\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"monster5\",\"desc\":\"Кла
+ссический американский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форса
+ж ;)\",\"seats\":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\
+":497,\"key\":\"merc6x6\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"merc6x6\",\"desc\":\"Классический амери
+канский спортивный автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\
+":2,\"acceleration\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"},{\"index\":498,\"key\":\
+"m4comp\",\"model\":\"Wiper\",\"name\":\"Bravado\",\"img\":\"m4comp\",\"desc\":\"Классический американский спортивны
+й автомобиль, на борту у него мощный двигатель, который позволит почувствовать форсаж ;)\",\"seats\":2,\"acceleratio
+n\":4,\"maxSpeed\":0,\"fuel\":100,\"price\":400000,\"category\":\"sport\"}],\"categories\":[{\"id\":\"economy\",\"na
+me\":\"Эконом\"},{\"id\":\"sedan\",\"name\":\"Седаны\"},{\"id\":\"sport\",\"name\":\"Спорт\"},{\"id\":\"super\",\"na
+me\":\"Суперкары\"},{\"id\":\"suv\",\"name\":\"Внедорожники\"},{\"id\":\"classic\",\"name\":\"Классика\"},{\"id\":\"
+muscle\",\"name\":\"Маслкары\"},{\"id\":\"offroad\",\"name\":\"Бездорожье\"},{\"id\":\"bike\",\"name\":\"Мотоциклы\"
+},{\"id\":\"utility\",\"name\":\"Спецтранспорт\"}]}"); });
+client_packages\cef\autoshop\js\main.js:68:            mp.events.add('client:openAutoshop', onOpenAutoshop);
+client_packages\cef\autoshop\js\main.js:69:            mp.events.add('cef:autoshop:close', onCloseAutoshop);
+client_packages\cef\autoshop\js\main.js:84:    function onOpenAutoshop(dataJson) {
+client_packages\cef\autoshop\js\main.js:118:            mp.trigger('cef:autoshop:closed');
+client_packages\cef\autoshop\js\main.js:493:        notifyServer('cef:autoshop:buy', selectedVehicleIndex, isOrg ? 2
+ : 1, selectedColorIndex);
+client_packages\cef\autoshop\js\main.js:499:        notifyServer('cef:autoshop:testDrive', selectedVehicleIndex);
+client_packages\cef\autoshop\js\main.js:539:    window.onOpenAutoshop = onOpenAutoshop;
+
+========== SUPPORT TICKETS ==========
+packages\rp_core\admin.js:14:    CREATE TABLE IF NOT EXISTS bans (
+packages\rp_core\admin.js:26:    CREATE TABLE IF NOT EXISTS admin_logs (
+packages\rp_core\admin.js:683:    CREATE TABLE IF NOT EXISTS admin_warnings (
+packages\rp_core\admin.js:830:    CREATE TABLE IF NOT EXISTS admin_reports (
+packages\rp_core\admin.js:846:    CREATE TABLE IF NOT EXISTS admin_appeals (
+packages\rp_core\admin_extra.js:69:    await db.query(`CREATE TABLE IF NOT EXISTS admin_events (
+packages\rp_core\admin_extra.js:80:    await db.query(`CREATE TABLE IF NOT EXISTS admin_event_members (
+packages\rp_core\admin_extra.js:87:    await db.query(`CREATE TABLE IF NOT EXISTS admin_green_zones (
+packages\rp_core\admin_extra.js:97:    await db.query(`CREATE TABLE IF NOT EXISTS admin_logs (
+packages\rp_core\auth.js:127:        CREATE TABLE IF NOT EXISTS player_mutes (
+packages\rp_core\demorgan.js:22:            CREATE TABLE IF NOT EXISTS player_demorgan (
+packages\rp_core\factions.js:273:        CREATE TABLE IF NOT EXISTS faction_rank_config (
+packages\rp_core\init_database.sql:8:CREATE TABLE IF NOT EXISTS `accounts` (
+packages\rp_core\init_database.sql:29:CREATE TABLE IF NOT EXISTS `bans` (
+packages\rp_core\init_database.sql:43:CREATE TABLE IF NOT EXISTS `admin_logs` (
+packages\rp_core\init_database.sql:55:CREATE TABLE IF NOT EXISTS `player_last_spawn` (
+packages\rp_core\init_database.sql:67:CREATE TABLE IF NOT EXISTS `characters` (
+packages\rp_core\init_database.sql:92:CREATE TABLE IF NOT EXISTS `vehicles` (
+packages\rp_core\init_database.sql:116:CREATE TABLE IF NOT EXISTS `inventory` (
+packages\rp_core\init_database.sql:131:CREATE TABLE IF NOT EXISTS `clothes` (
+packages\rp_core\init_database.sql:145:CREATE TABLE IF NOT EXISTS `houses` (
+packages\rp_core\init_database.sql:162:CREATE TABLE IF NOT EXISTS `families` (
+packages\rp_core\init_database.sql:174:CREATE TABLE IF NOT EXISTS `family_members` (
+packages\rp_core\init_database.sql:188:CREATE TABLE IF NOT EXISTS `promocodes` (
+packages\rp_core\init_database.sql:201:CREATE TABLE IF NOT EXISTS `promocode_usage` (
+packages\rp_core\init_database.sql:212:CREATE TABLE IF NOT EXISTS `jobs` (
+packages\rp_core\init_database.sql:226:CREATE TABLE IF NOT EXISTS `reports` (
+packages\rp_core\menu.js:185:             FROM support_tickets
+packages\rp_core\menu.js:287:        CREATE TABLE IF NOT EXISTS player_promo_redemptions (
+packages\rp_core\menu_settings.js:15:            CREATE TABLE IF NOT EXISTS player_menu_settings (
+
