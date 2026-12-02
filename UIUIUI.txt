@@ -1,0 +1,415 @@
+UI STRUCTURE EXTRACTED
+.\backups\ui_real_structure.txt
+PLITKOKLAD UI STRUCTURE - 12/03/2026 01:04:10
+
+========== client_packages\cef\inventory\index.html ==========
+5: <style>
+31: overflow: hidden;
+35: user-select: none;
+99: overflow-y: auto;
+130: overflow: hidden;
+167: overflow: hidden;
+172: text-overflow: ellipsis;
+214: .eq-slot {
+228: .eq-slot span {
+275: overflow: hidden;
+305: .quick-slots {
+311: .q-slot {
+350: z-index: 50;
+405: z-index: 60;
+440: .eq-slot { height: 52px; }
+463: overflow: hidden !important;
+494: z-index: 2;
+525: overflow: hidden !important;
+526: text-overflow: ellipsis !important;
+534: /* CHARACTER PANEL — MAJESTIC STYLE */
+561: .eq-slot {
+576: .eq-slot span {
+584: .eq-slot:hover {
+595: .center-col .quick-slot {
+645: .eq-slot {
+661: .eq-slot span {
+668: .eq-slot:hover {
+717: overflow: hidden !important;
+744: .quick-slots {
+750: .q-slot {
+774: .q-slot:hover {
+780: /* === MAJESTIC STYLE: SIDE INVENTORY PANELS === */
+912: /* === PLITKOKLAD INVENTORY: FINAL LAYOUT === */
+932: overflow: hidden !important;
+950: overflow-y: auto !important;
+1008: /* === INVENTORY SEARCH AND FILTER BAR === */
+1053: </style>
+1055: <style id="PK_INVENTORY_REDESIGN_20261203">
+1056: /* PLITKOKLAD INVENTORY REDESIGN */
+1105: .eq-slot,.q-slot {
+1111: .eq-slot:hover,.q-slot:hover {
+1128: button,input,select {font:inherit}
+1133: </style>
+1146: <div class="col-head" style="margin-top:16px;">
+1150: <div class="grid-box" style="flex:1;">
+1160: <div class="eq-slot">🧢<span>Голова</span></div>
+1161: <div class="eq-slot">👕<span>Верх</span></div>
+1162: <div class="eq-slot">⌚<span>Часы</span></div>
+1163: <div class="eq-slot">👖<span>Низ</span></div>
+1164: <div class="eq-slot">👟<span>Обувь</span></div>
+1175: <div class="eq-slot">🕶️<span>Очки</span></div>
+1176: <div class="eq-slot">🦺<span>Броня</span></div>
+1177: <div class="eq-slot">🎒<span>Сумка</span></div>
+1178: <div class="eq-slot">🧤<span>Перчатки</span></div>
+1179: <div class="eq-slot">🎭<span>Маска</span></div>
+1186: <div class="bar-track"><div class="bar-fill fill-food" style="width:100%"></div></div>
+1191: <div class="bar-track"><div class="bar-fill fill-arm" id="armBar" style="width:0%"></div></div>
+1196: <div class="bar-track"><div class="bar-fill fill-hp" id="hpBar" style="width:100%"></div></div>
+1202: <div class="quick-slots">
+1203: <div class="q-slot"><span class="q-num">1</span>Слот 1</div>
+1204: <div class="q-slot"><span class="q-num">2</span>Слот 2</div>
+1205: <div class="q-slot"><span class="q-num">3</span>Слот 3</div>
+1212: <div style="display:flex;align-items:center;gap:12px;">
+1214: <button class="close-x" onclick="mp.trigger('cef:closeInventory')">✕</button>
+1226: <div class="grid-box" style="flex:1;">
+1254: let inventorySearch = '';
+1255: let inventoryFilter = 'all';
+1257: function getItemCategory(item) {
+1269: function setInventory(data) {
+1292: document.getElementById('hpBar').style.width = state.hp + '%';
+1294: document.getElementById('armBar').style.width = state.armour + '%';
+1304: const search = inventorySearch.trim().toLowerCase();
+1309: const matchesFilter = inventoryFilter === 'all' || getItemCategory(item) === inventoryFilter;
+1327: cell.onmouseleave = () => { tooltip.style.display = 'none'; };
+1340: inventorySearch = itemSearchInput.value;
+1345: document.querySelectorAll('.inv-filter').forEach(button => {
+1347: inventoryFilter = button.dataset.filter || 'all';
+1348: document.querySelectorAll('.inv-filter').forEach(el => {
+1356: if (ctxMenu.style.display === 'flex') return;
+1361: tooltip.style.display = 'block';
+1368: tooltip.style.left = x + 'px';
+1369: tooltip.style.top = y + 'px';
+1374: tooltip.style.display = 'none';
+1375: ctxMenu.style.display = 'flex';
+1378: ctxMenu.style.left = x + 'px';
+1379: ctxMenu.style.top = y + 'px';
+1383: tooltip.style.display = 'none';
+1384: ctxMenu.style.display = 'none';
+1403: if (e.key === 'Escape') mp.trigger('cef:closeInventory');
+
+========== client_packages\cef\hud\index.html ==========
+5: <style>
+12: user-select: none;
+13: overflow: hidden;
+171: .speedo {
+186: .speedo.active { display: flex; }
+187: .gauge-wrap { position: relative; width: 22vh; height: 13.5vh; }
+188: svg.gauge { width: 100%; height: 100%; overflow: visible; }
+189: .gauge-bg {
+195: .gauge-fill {
+322: .speedo {
+386: .speedo,
+387: .speedo.active {
+407: z-index: 9999;
+463: overflow-wrap: anywhere;
+494: z-index: 9999;
+508: /* PLITKOKLAD LIVE SPEEDOMETER STYLES */
+509: #speedo.speed-style-1 { border-radius:1.1vh; }
+510: #speedo.speed-style-2 {
+515: #speedo.speed-style-3 {
+521: #speedo.speed-style-3 .speed-val { font-size:6.2vh; }
+522: #speedo.speed-style-3 .gauge-wrap { width:19vh;height:11vh; }
+523: #speedo.speed-style-4 {
+528: #speedo.speed-style-4 .gauge-fill { stroke:#a86bff; }
+529: #speedo.speed-style-5 {
+536: #speedo.speed-style-6 {
+543: </style>
+545: <style id="PK_HUD_REDESIGN_20261203">
+607: #speedo {
+614: #speedo .gauge-fill {stroke:#e65b91!important}
+615: #speedo .speed-val {text-shadow:0 0 1.5vh rgba(230,91,145,.25)}
+616: #speedo .veh-status {color:#d8dbe4}
+629: </style>
+680: <div class="speedo" id="speedo">
+681: <div class="gauge-wrap">
+682: <svg class="gauge" viewBox="0 0 200 115">
+683: <path class="gauge-bg" d="M 20 100 A 80 80 0 0 1 180 100" />
+684: <path class="gauge-fill" id="rpmArc" d="M 20 100 A 80 80 0 0 1 180 100" />
+796: function updateSpeedo(inVeh, speed, rpm, gear, engineOn, locked) {
+797: const el = document.getElementById('speedo');
+805: document.getElementById('rpmArc').style.strokeDashoffset = offset;
+822: const speedo = document.getElementById('speedo');
+823: if (speedo) {
+825: speedo.classList.remove('speed-style-' + i);
+827: const style = Math.max(1, Math.min(6, Number(settings.speedometerStyle) || 1));
+828: speedo.classList.add('speed-style-' + style);
+831: if (settings.hudSpeedometer !== undefined && speedo) {
+832: speedo.style.display = settings.hudSpeedometer ? '' : 'none';
+836: document.querySelectorAll('.money-line').forEach(el => {
+837: el.style.display = settings.hudMoney ? '' : 'none';
+842: document.querySelectorAll('.top-right,.hints,.bottom-left').forEach(el => {
+843: el.style.display = settings.hudEnabled ? '' : 'none';
+845: if (speedo && settings.hudSpeedometer === undefined) {
+846: speedo.style.display = settings.hudEnabled ? '' : 'none';
+
+========== client_packages\cef\menu\index.html ==========
+7: <link rel="stylesheet" href="css/main.css">
+8: <link rel="stylesheet" href="css/reference.css">
+
+========== client_packages\cef\menu\js\main.js ==========
+9: ["game","⌘","Игра и звук"],["speedometer","◴","Спидометр"],
+16: ["playerlabels","♙","Над игроками"],["vehiclenames","▰","Названия машин"]
+64: speedometer: ["Спидометр","Варианты отображения автомобильного интерфейса","ВИД СПИДОМЕТРА",[
+108: vehiclenames: ["Названия машин","Отображение названий транспорта","ТРАНСПОРТ",[
+146: let selectedQuestIndex = 0;
+191: ["speedometer","Спидометр"],
+195: ["vehiclenames","Названия машин"]
+251: <button class="rf-list-item" data-index="${index}" data-list-select>
+263: const speedPreview = (style, compact = false) => {
+264: const s = Math.max(1, Math.min(6, Number(style) || 1));
+281: return `<div class="pk-speed-preview ${compact ? "compact" : ""} pk-style-${s}">
+309: ${panel("ТРАНСПОРТ", list(data.vehicles,"Транспорт не найден"))}
+351: selectedQuestIndex = Math.max(0, Math.min(questItems.length - 1, selectedQuestIndex));
+352: const selectedQuest = questItems[selectedQuestIndex];
+369: class="rf-quest-entry ${index === selectedQuestIndex ? "active" : ""}"
+370: data-quest-select="${index}">
+384: <span>Квест ${selectedQuestIndex+1} из 21</span>
+385: <span class="rf-quest-detail-number">${String(selectedQuestIndex+1).padStart(2,"0")}</span>
+388: <h2>${escHtml(selectedQuest.title)}</h2>
+389: <p class="rf-quest-description">${escHtml(selectedQuest.description)}</p>
+392: ${selectedQuest.tasks.map((task,index) => `
+402: <b>${escHtml(selectedQuest.reward)}</b>
+432: <div class="rf-progress"><span style="width:${Math.max(0,Math.min(100,Number(a.percent)||0))}%"></span></div>
+455: const selectedSpeed = Math.max(1, Math.min(6, Number(data.speedometerStyle) || 1));
+481: ${toggle("Спидометр", "Отображение скорости автомобиля", "hudSpeedometer", true)}
+509: const selected = data.selectedReticle || "cross";
+515: class="pk-reticle-option ${selected === r[0] ? "selected" : ""}"
+546: ${speedPreview(selectedSpeed, true)}
+550: class="pk-speed-choice ${selectedSpeed === index + 1 ? "selected" : ""}"
+583: case "speedometer": {
+584: const selectedSpeed = Math.max(1, Math.min(6, Number(data.speedometerStyle) || 1));
+589: ${speedPreview(selectedSpeed)}
+592: <button type="button" class="pk-speed-choice ${selectedSpeed===index+1?"selected":""}" data-speed="${index+1}">
+627: case "vehiclenames":
+629: ${toggle("Название модели","Показывать название машины","vehicleModel",true)}
+630: ${toggle("Номер транспорта","Показывать номер","vehiclePlate",true)}
+631: ${toggle("Дистанция","Показывать расстояние","vehicleDistance",false)}
+879: app.querySelectorAll("[data-group]").forEach(button => {
+882: const selected = sections.find(s => s.id === id);
+883: if (!selected) return;
+889: if (!selected.items.some(i => i[0] === currentPage)) {
+890: currentPage = selected.items[0][0];
+896: app.querySelectorAll("[data-page]").forEach(button => {
+902: app.querySelectorAll("[data-interface-tab]").forEach(button => {
+909: app.querySelectorAll("[data-reticle]").forEach(button => {
+911: data.selectedReticle = button.dataset.reticle;
+913: data.uiSettings.selectedReticle = data.selectedReticle;
+917: app.querySelectorAll("[data-quest-select]").forEach(button => {
+919: selectedQuestIndex = Number(button.dataset.questSelect) || 0;
+924: app.querySelectorAll("[data-toggle]").forEach(button => {
+940: app.querySelectorAll("[data-speed]").forEach(button => {
+942: data.speedometerStyle = Number(button.dataset.speed);
+943: if (window.mp && mp.trigger) mp.trigger("cef:saveMenuSetting", "speedometerStyle", data.speedometerStyle);
+948: app.querySelectorAll("[data-filter]").forEach(button => {
+950: button.parentElement.querySelectorAll("[data-filter]").forEach(x=>x.classList.remove("active"));
+955: app.querySelectorAll("[data-package]").forEach(button => {
+961: app.querySelectorAll("[data-action]").forEach(button => {
+965: const code = document.querySelector(".pk-promo-code strong")?.textContent?.trim();
+976: field.select();
+1044: if (settings && settings.speedometerStyle) {
+1045: menuData.speedometerStyle = Number(settings.speedometerStyle);
+
+========== client_packages\cef\menu\css\main.css ==========
+1: /* Plitkoklad RP M-Menu - Dark Graphite + Purple Accent Theme (from m-menu ref) */
+53: overflow: hidden;
+60: src: url('../fonts/Gilroy/stylesheet.css');
+62: font-style: normal;
+65: @font-face { font-family: 'Gilroy'; src: url('../fonts/Gilroy/stylesheet.css'); font-weight: 500; font-style: normal; font-display: swap; }
+66: @font-face { font-family: 'Gilroy'; src: url('../fonts/Gilroy/stylesheet.css'); font-weight: 600; font-style: normal; font-display: swap; }
+67: @font-face { font-family: 'Gilroy'; src: url('../fonts/Gilroy/stylesheet.css'); font-weight: 700; font-style: normal; font-display: swap; }
+68: @font-face { font-family: 'Gilroy'; src: url('../fonts/Gilroy/stylesheet.css'); font-weight: 800; font-style: normal; font-display: swap; }
+69: @font-face { font-family: 'SF Pro Display'; src: url('../fonts/SFPro/stylesheet.css'); font-weight: 400; font-style: normal; font-display: swap; }
+70: @font-face { font-family: 'SF Pro Display'; src: url('../fonts/SFPro/stylesheet.css'); font-weight: 500; font-style: normal; font-display: swap; }
+71: @font-face { font-family: 'SF Pro Display'; src: url('../fonts/SFPro/stylesheet.css'); font-weight: 600; font-style: normal; font-display: swap; }
+108: overflow-y: auto;
+259: .content { flex: 1; padding: 3vh 4vh; overflow-y: auto; }
+323: .sk-track { width: 100%; height: 0.45vh; background: rgba(255, 255, 255, 0.08); border-radius: 1vh; overflow: hidden; }
+436: z-index: 100;
+454: z-index: 90;
+524: .quest-bar { flex: 1; height: 0.5vh; background: rgba(255, 255, 255, 0.08); border-radius: 1vh; overflow: hidden; }
+627: /* Warehouse / Inventory */
+639: .warehouse-name { font-size: 1.2vh; font-weight: 600; color: var(--text-primary); margin-bottom: 0.3vh; font-family: 'Gilroy', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+667: overflow: hidden;
+705: .topup-method.selected { border-color: var(--accent-primary); background: var(--accent-bg); }
+722: .topup-amount.selected { background: var(--accent-bg); border-color: var(--accent-primary); color: var(--accent-primary); }
+745: .hud-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5vh; }
+746: .hud-option {
+755: .hud-option:hover { border-color: var(--accent-border); }
+756: .hud-option.selected { border-color: var(--accent-primary); background: var(--accent-bg); }
+757: .hud-option-img { width: 100%; height: 8vh; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: 1vh; }
+758: .hud-option-name { font-size: 1.3vh; font-weight: 600; color: var(--text-primary); font-family: 'Gilroy', sans-serif; }
+764: /* Vehicle info */
+772: .history-list { display: flex; flex-direction: column; gap: 1vh; max-height: 60vh; overflow-y: auto; }
+791: .notif-list { display: flex; flex-direction: column; gap: 0.8vh; max-height: 60vh; overflow-y: auto; }
+859: .sidebar { width: 100%; height: auto; max-height: 40vh; border-right: none; border-bottom: 1px solid var(--border-card); padding: 1.5vh; flex-direction: row; align-items: flex-start; gap: 2vh; overflow-x: auto; }
+927: input,select,textarea {
+933: input:focus,select:focus,textarea:focus {
+
+========== client_packages\cef\adminpanel\index.html ==========
+7: <style>
+9: body{margin:0;background:rgba(5,7,10,.96);color:#e8e9ed;font-family:Arial,sans-serif;overflow:hidden}
+18: .nav i{width:18px;text-align:center;font-style:normal;font-size:16px}
+22: .main{flex:1;padding:28px 34px;overflow:auto}
+47: .bar{height:6px;background:#252c35;border-radius:5px;overflow:hidden}
+64: </style>
+65: <style>
+66: .table-wrap{width:100%;overflow-x:auto}
+67: .table td{vertical-align:top;max-width:360px;white-space:normal;overflow-wrap:anywhere}
+74: </style>
+76: <style id="plitkoklad-transparent-game-fix">
+96: overflow: hidden !important;
+98: </style>
+99: <style>
+103: </style>
+105: <style id="PK_ADMIN_REDESIGN_20261203">
+168: .search,input,select,textarea {
+172: .search:focus,input:focus,select:focus,textarea:focus {
+198: </style>
+215: <div class="nav" data-page="vehicles"><i>▰</i>Транспорт</div>
+220: <div class="bottom"><div class="admin"><div class="avatar">A</div><div><b style="color:#e5e8ed">Администратор</b><br><span>Plitkoklad RP</span></div></div></div>
+240: <div style="display:flex;gap:9px;flex-wrap:wrap"><button class="btn" data-goto="players">Игроки</button><button class="close" data-goto="reports">Репорты</button><button class="close" data-goto="map">Карта</button><button class="close" data-goto="logs">Логи</button></div>
+250: <div class="muted" style="margin-bottom:12px">Новые обращения игроков, назначение ответственного и ответы.</div>
+251: <div class="admin-filterbar" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
+252: <input id="reportsSearch" placeholder="Поиск по игроку, ID или тексту репорта" oninput="renderAdminReports()" style="flex:1;min-width:220px">
+253: <select id="reportsStatus" onchange="renderAdminReports()" style="min-width:160px">
+254: <option value="all">Все статусы</option>
+255: <option value="open">Открытые</option>
+256: <option value="claimed">В работе</option>
+257: <option value="answered">Отвеченные</option>
+258: <option value="closed">Закрытые</option>
+259: </select>
+267: <div class="muted" style="margin-bottom:12px">Баны, кики, муты и предупреждения из журнала администрации.</div>
+268: <div class="admin-filterbar" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
+269: <input id="punishmentsSearch" placeholder="Поиск по игроку, админу или причине" oninput="renderAdminPunishments()" style="flex:1;min-width:220px">
+270: <select id="punishmentsType" onchange="renderAdminPunishments()" style="min-width:170px">
+271: <option value="all">Все наказания</option>
+272: <option value="ban">Баны</option>
+273: <option value="kick">Кики</option>
+274: <option value="mute">Муты</option>
+275: <option value="unmute">Снятие мута</option>
+276: <option value="warn">Предупреждения</option>
+277: </select>
+285: <div class="muted" style="margin-bottom:12px">Игроки могут отправить обжалование командой /appeal.</div>
+286: <div class="admin-filterbar" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
+287: <input id="appealsSearch" placeholder="Поиск по игроку, ID, обращению или решению" oninput="renderAdminAppeals()" style="flex:1;min-width:220px">
+288: <select id="appealsStatus" onchange="renderAdminAppeals()" style="min-width:180px">
+289: <option value="all">Все обращения</option>
+290: <option value="pending">Ожидают рассмотрения</option>
+291: <option value="approved">Одобрены</option>
+292: <option value="rejected">Отклонены</option>
+293: </select>
+361: <div class="admin-tools-grid" style="margin-top:14px">
+403: <select id="adminWorldWeather" class="search">
+404: <option value="EXTRASUNNY">Ясно</option>
+405: <option value="CLEAR">Чистое небо</option>
+406: <option value="CLOUDS">Облачно</option>
+407: <option value="OVERCAST">Пасмурно</option>
+408: <option value="RAIN">Дождь</option>
+409: <option value="THUNDER">Гроза</option>
+410: <option value="FOGGY">Туман</option>
+411: <option value="SMOG">Смог</option>
+412: <option value="XMAS">Рождество</option>
+413: <option value="SNOW">Снег</option>
+414: </select>
+451: <select id="stage2Faction"></select>
+455: <select id="stage2Rank"></select>
+473: <select id="rankEditorSelect"></select>
+503: </div><div class="section" id="vehicles">
+504: <div class="ref-vehicle-grid">
+510: <p id="stage2VehicleTarget" class="ref-description">Выбери игрока во вкладке «Игроки».</p>
+513: <input id="stage2VehicleModel" list="adminVehicleModelList" placeholder="Например: sultan">
+516: <button class="primary" onclick="stage2CreateVehicle()">Создать и сохранить игроку</button>
+523: <tbody id="stage2VehicleBody"></tbody>
+535: <select id="adminVehicleSpawnTarget">
+536: <option value="self">Возле меня</option>
+537: <option value="selected">Возле выбранного игрока</option>
+538: </select>
+542: <input id="adminVehicleSpawnModel" list="adminVehicleModelList" placeholder="Модель автомобиля">
+544: <button class="primary ref-full-button" onclick="adminSpawnVehicle()">Создать временный автомобиль</button>
+547: <button onclick="adminVehicleQuick('repair')">Починить авто</button>
+548: <button class="danger" onclick="adminVehicleQuick('delete')">Удалить авто</button>
+549: <button onclick="adminVehicleQuick('bring')">Привезти авто ко мне</button>
+553: <datalist id="adminVehicleModelList">
+554: <option value="4444"></option><option value="f812"></option>
+555: <option value="polamggtr"></option><option value="gl63"></option>
+556: <option value="peptos_911rs"></option><option value="schlagenstr"></option>
+557: <option value="sjamg"></option><option value="aventador"></option>
+558: <option value="laferrari"></option><option value="raptor2017"></option>
+559: <option value="v250"></option><option value="w223b50"></option>
+560: <option value="waldlc"></option><option value="xxxxx"></option>
+561: <option value="trx"></option><option value="actros"></option>
+562: <option value="vnl780"></option><option value="W900"></option>
+563: <option value="vofh21tr"></option><option value="vofh21"></option>
+564: <option value="vofh21_seats"></option>
+573: <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
+574: <input id="staffSearch" placeholder="Поиск по имени или ID" oninput="renderStage2Staff()" style="flex:1;min-width:200px">
+575: <select id="staffLevelFilter" onchange="renderStage2Staff()" style="min-width:170px">
+576: <option value="all">Все уровни</option>
+577: <option value="0">0 — Игрок</option>
+
+========== client_packages\index.js ==========
+4: // PLITKOKLAD RP вЂ” VEHICLE CONTROLS
+9: if (!player.vehicle) {
+24: player.setCanBeKnockedOffVehicle(plitSeatbeltEnabled ? 1 : 0);
+33: function enterPassengerVehicle() {
+36: const vehicle = mp.game.vehicle.getClosestVehicle(pos.x, pos.y, pos.z, 5.0, 0, 70);
+38: if (!vehicle || vehicle === 0) return;
+42: if (mp.game.vehicle.isSeatFree(vehicle, seat)) {
+43: mp.game.task.enterVehicle(player.handle, vehicle, 10000, seat, 1.0, 1, 0);
+63: let vehicleKeysBrowser = null;
+86: vehicleKeysBrowser ||
+241: "const hints = document.querySelector('.hints'); if (hints) hints.style.display = '" + hintsDisplay + "';"
+443: mp.events.add('cef:selectSpawn', (type) => {
+444: mp.events.callRemote('server:selectSpawn', type);
+484: const veh = p.vehicle;
+491: hudBrowser.execute(`updateSpeedo(true, ${speed}, ${rpm}, ${gear}, ${engine}, ${locked})`);
+493: hudBrowser.execute(`updateSpeedo(false, 0, 0, 0, false, false)`);
+497: mp.events.add('playerEnterVehicle', () => {
+502: registerKeybind('passenger', 0x47, null, enterPassengerVehicle);
+507: if (!player.vehicle) return;
+569: if (p.vehicle) return; // Р вЂ™ Р СР В°РЎв‚¬Р С‘Р Р…Р Вµ Р С”Р В°Р СР ВµРЎР‚РЎС“ Р Р…Р Вµ Р В»Р С•Р СР В°Р ВµР С
+592: function toggleInventory() {
+608: invBrowser = mp.browsers.new('package://cef/inventory/index.html');
+610: setTimeout(() => mp.events.callRemote('server:getInventory'), 150);
+613: registerKeybind('inventory', 0x49, null, toggleInventory);
+614: mp.events.add('client:setInventory', (jsonList) => { if (invBrowser) invBrowser.execute(`setInventory(${jsonList})`); });
+618: mp.events.add('cef:closeInventory', () => { if (invBrowser) toggleInventory(); });
+619: mp.events.add('client:vehicleKeys:show', (json) => {
+623: vehicleKeysBrowser = mp.browsers.new('package://cef/vehiclekeys/index.html');
+626: if (vehicleKeysBrowser) vehicleKeysBrowser.execute('setVehicles(' + json + ')');
+629: mp.events.add('client:vehicleKeys:crafted', () => {
+630: if (!vehicleKeysBrowser) return;
+631: vehicleKeysBrowser.destroy();
+632: vehicleKeysBrowser = null;
+637: mp.events.add('cef:vehicleKeys:craft', (id) => mp.events.callRemote('server:vehicleKeys:craft', id));
+638: mp.events.add('cef:vehicleKeys:close', () => {
+639: if (!vehicleKeysBrowser) return;
+640: vehicleKeysBrowser.destroy();
+641: vehicleKeysBrowser = null;
+717: mp.events.add('browserDomReady', (browser) => {
+741: mp.events.add('cef:autoshop:buy', (vehicleIndex, isOrg, colorIndex) => mp.events.callRemote('server:autoshop:buy', vehicleIndex, isOrg ? 2 : 1, colorIndex));
+742: mp.events.add('cef:autoshop:testDrive', (vehicleIndex) => mp.events.callRemote('server:autoshop:testDrive', vehicleIndex));
+754: mp.events.callRemote('server:vehicleKeys:open');
+919: mp.events.add('client:admin:setVehicles',(json)=>{if(adminBrowser)adminBrowser.execute('window.setVehicles('+JSON.stringify(json)+');');});
+926: mp.events.add('cef:adminPanel:vehicleAction',(action,targetId,dbId,model)=>{if(adminBrowser&&localAdminLevel>=2)mp.events.callRemote('server:admin:vehicleAction',action,targetId,dbId,model);});
+935: if(localAdminLevel>=2&&targetId!==undefined&&targetId!==null)mp.events.callRemote('server:admin:getVehicles',targetId);
+938: // ================= PLITKOKLAD_PANEL_PLAYER_VEHICLE_BRIDGES =================
+947: mp.events.add('cef:adminPanel:vehicleTool', (action, targetId, model) => {
+949: mp.events.callRemote('server:admin:vehicleTool', action, targetId, model || '');
+951: // ================= END PLITKOKLAD_PANEL_PLAYER_VEHICLE_BRIDGES =================
+1067: mp.events.add('browserDomReady', (browser) => {
+1240: if (mp.players.local.vehicle) {
+1249: // PLITKOKLAD RP вЂ” FULL VEHICLE PROTECTION
+1250: mp.events.add('playerEnterVehicle', (vehicle, seat) => {
+1256: if (vehicle && vehicle.handle) {
+1257: mp.game.audio.setVehRadioStation(vehicle.handle, 'OFF');
+1265: player.setCanBeKnockedOffVehicle(0);
+1268: mp.events.add('playerLeaveVehicle', () => {
+1275: player.setCanBeKnockedOffVehicle(0);
+PS D:\ragemp_rp>
